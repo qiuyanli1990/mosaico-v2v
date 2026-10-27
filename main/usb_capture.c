@@ -7,6 +7,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "usb_audio.h"
+#include "aec_processor.h"
 
 static const char *TAG = "USB_CAPTURE";
 
@@ -15,6 +16,7 @@ static uint64_t samples_read;
 static int64_t next_frame_us;
 static esp_codec_dev_handle_t microphone;
 static bool microphone_open;
+static int16_t microphone_frame[4800];
 
 void usb_capture_set_microphone(esp_codec_dev_handle_t handle)
 {
@@ -93,6 +95,7 @@ static esp_capture_err_t source_start(esp_capture_audio_src_if_t *src)
 {
     (void)src;
     usb_audio_clear();
+    aec_processor_reset();
     samples_read = 0;
     next_frame_us = esp_timer_get_time();
     atomic_store(&started, true);
@@ -116,6 +119,9 @@ static esp_capture_err_t source_read(esp_capture_audio_src_if_t *src,
         return ESP_CAPTURE_ERR_INVALID_ARG;
     }
     size_t samples = frame->size / sizeof(int16_t);
+    if (samples > sizeof(microphone_frame) / sizeof(microphone_frame[0])) {
+        return ESP_CAPTURE_ERR_NOT_SUPPORTED;
+    }
     int64_t duration_us = samples * 1000000ULL / 48000;
     next_frame_us += duration_us;
     /* Keep the capture pipeline paced and avoid flooding Opus on USB underflow. */
@@ -149,13 +155,28 @@ static esp_capture_err_t source_read(esp_capture_audio_src_if_t *src,
             ESP_LOGE(TAG, "Read onboard microphone failed: %d", result);
             return ESP_CAPTURE_ERR_INTERNAL;
         }
+        aec_processor_feed_microphone_48k((const int16_t *)frame->data, samples);
+        aec_processor_read_microphone_48k((int16_t *)frame->data, samples);
         frame->pts = samples_read * 1000 / 48000;
         samples_read += samples;
         return ESP_CAPTURE_ERR_OK;
     }
+    if (!microphone_open) {
+        open_microphone();
+    }
     if (microphone_open) {
-        esp_codec_dev_close(microphone);
-        microphone_open = false;
+        int result = esp_codec_dev_read(microphone, microphone_frame,
+                                        (int)(samples * sizeof(int16_t)));
+        if (result == ESP_CODEC_DEV_OK) {
+            aec_processor_feed_microphone_48k(microphone_frame, samples);
+            aec_processor_read_microphone_48k(microphone_frame, samples);
+            usb_audio_write_microphone(microphone_frame, samples);
+        } else {
+            ESP_LOGW(TAG, "Read onboard microphone for USB UAC failed: %d", result);
+            memset(microphone_frame, 0, samples * sizeof(int16_t));
+        }
+    } else {
+        memset(microphone_frame, 0, samples * sizeof(int16_t));
     }
     if (esp_timer_get_time() - next_frame_us > duration_us * 2) {
         next_frame_us = esp_timer_get_time();
@@ -176,6 +197,7 @@ static esp_capture_err_t source_stop(esp_capture_audio_src_if_t *src)
         microphone_open = false;
     }
     usb_audio_clear();
+    aec_processor_reset();
     return ESP_CAPTURE_ERR_OK;
 }
 

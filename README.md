@@ -16,8 +16,8 @@ otherwise the onboard microphone is used.
 | V2V Agent RTC UID | String UID `88888` |
 | Channel | `mosaico_` plus 128 random bits, new for each Start |
 | V2V RTC Token | omitted, certificate-disabled project |
-| Media | duplex WHIP/WebRTC, Opus, 48 kHz mono; USB or onboard microphone input |
-| USB | UAC2, 48 kHz / 16-bit stereo output, no USB microphone |
+| Media | duplex WHIP/WebRTC, Opus, 48 kHz mono; onboard mic uses ESP-SR software-reference AEC |
+| USB | UAC2, 48 kHz / 16-bit stereo speaker output and mono microphone input |
 
 No channel name or UID needs to be entered by the demonstrator.
 
@@ -106,12 +106,18 @@ provides the input.
 ## Data and session flow
 
 ```text
-Mac USB PCM or onboard microphone -> mono esp_capture source -> Opus
+Mac USB PCM or AEC-processed onboard microphone -> mono esp_capture source -> Opus
  -> Agora duplex WHIP -> RTC channel -> V2V Agent
  -> downlink Opus -> decoder -> gated renderer -> ES8311 speaker
-
 Device HTTPS -> V2V Join / Query / Leave (Basic authentication)
+
 ```
+
+The decoded downlink is tapped immediately before ES8311 playback and supplied as
+the software AEC reference. The ES8311 microphone is converted 48 kHz -> 16 kHz,
+processed by ESP-SR full-duplex AEC, then converted back to 48 kHz for the USB
+microphone endpoint. This is an AEC reference tap, not a second hardware I2S
+reference channel.
 
 The input queue holds at most 100 ms. Overflow discards the oldest samples;
 underflow inserts paced silence. This bounds local input delay; it cannot prevent

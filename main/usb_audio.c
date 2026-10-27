@@ -7,10 +7,15 @@
 #include "usb_device_uac.h"
 
 #define INPUT_BUFFER_SAMPLES 4800
+#define MIC_OUTPUT_BUFFER_SAMPLES 9600
 
 static portMUX_TYPE input_lock = portMUX_INITIALIZER_UNLOCKED;
 static int16_t input_buffer[INPUT_BUFFER_SAMPLES];
 static pcm_ring_t input = {.samples = input_buffer, .capacity = INPUT_BUFFER_SAMPLES};
+static int16_t microphone_buffer[MIC_OUTPUT_BUFFER_SAMPLES];
+static pcm_ring_t microphone_output = {
+    .samples = microphone_buffer, .capacity = MIC_OUTPUT_BUFFER_SAMPLES
+};
 static usb_audio_stats_t state = {.host_volume = 100};
 static bool forwarding;
 static int64_t last_packet_us;
@@ -78,14 +83,34 @@ static void host_volume(uint32_t volume, void *ctx)
     portEXIT_CRITICAL(&input_lock);
 }
 
+static esp_err_t provide_microphone(uint8_t *data, size_t length,
+                                    size_t *bytes_read, void *ctx)
+{
+    (void)ctx;
+    if (!data || !bytes_read || length % sizeof(int16_t)) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    size_t samples = length / sizeof(int16_t);
+    portENTER_CRITICAL(&input_lock);
+    size_t read = forwarding ? pcm_ring_read(&microphone_output, (int16_t *)data, samples) : 0;
+    portEXIT_CRITICAL(&input_lock);
+    if (read < samples) {
+        memset(data + read * sizeof(int16_t), 0,
+               (samples - read) * sizeof(int16_t));
+    }
+    *bytes_read = length;
+    return ESP_OK;
+}
+
 esp_err_t usb_audio_init(void)
 {
     _Static_assert(CONFIG_UAC_SAMPLE_RATE == 48000, "USB input must be 48 kHz");
     _Static_assert(CONFIG_UAC_SPEAKER_CHANNEL_NUM == 2, "USB input must be stereo");
-    _Static_assert(CONFIG_UAC_MIC_CHANNEL_NUM == 0, "No USB microphone in this demo");
+    _Static_assert(CONFIG_UAC_MIC_CHANNEL_NUM == 1, "USB microphone must be mono");
     _Static_assert(CONFIG_UAC_BYTES_PER_SAMPLE == 2, "USB input must be 16-bit PCM");
     uac_device_config_t config = {
         .output_cb = receive_audio,
+        .input_cb = provide_microphone,
         .set_mute_cb = host_mute,
         .set_volume_cb = host_volume,
     };
@@ -106,6 +131,7 @@ void usb_audio_enable_forwarding(bool enabled)
     portENTER_CRITICAL(&input_lock);
     forwarding = enabled;
     pcm_ring_reset(&input);
+    pcm_ring_reset(&microphone_output);
     portEXIT_CRITICAL(&input_lock);
 }
 
@@ -113,6 +139,7 @@ void usb_audio_clear(void)
 {
     portENTER_CRITICAL(&input_lock);
     pcm_ring_reset(&input);
+    pcm_ring_reset(&microphone_output);
     portEXIT_CRITICAL(&input_lock);
 }
 
@@ -124,6 +151,18 @@ size_t usb_audio_read(int16_t *samples, size_t count)
     return read;
 }
 
+void usb_audio_write_microphone(const int16_t *samples, size_t count)
+{
+    if (!samples || !count) {
+        return;
+    }
+    portENTER_CRITICAL(&input_lock);
+    if (forwarding) {
+        pcm_ring_write(&microphone_output, samples, count);
+    }
+    portEXIT_CRITICAL(&input_lock);
+}
+
 void usb_audio_get_stats(usb_audio_stats_t *stats)
 {
     int64_t now = esp_timer_get_time();
@@ -132,6 +171,7 @@ void usb_audio_get_stats(usb_audio_stats_t *stats)
     stats->streaming = state.mounted && last_packet_us && now - last_packet_us < 500000;
     stats->dropped_samples = input.dropped;
     stats->buffered_samples = input.count;
+    stats->mic_dropped_samples = microphone_output.dropped;
     if (!stats->streaming || stats->host_muted) {
         stats->level = 0;
     }
@@ -145,8 +185,9 @@ void tud_mount_cb(void)
     state.mounted = true;
     last_packet_us = 0;
     pcm_ring_reset(&input);
+    pcm_ring_reset(&microphone_output);
     portEXIT_CRITICAL(&input_lock);
-    ESP_LOGI("USB_AUDIO", "Mounted as Mosaico (48 kHz stereo, output only)");
+    ESP_LOGI("USB_AUDIO", "Mounted as Mosaico (48 kHz stereo speaker + mono microphone)");
 }
 
 void tud_umount_cb(void)
@@ -156,6 +197,7 @@ void tud_umount_cb(void)
     state.mounted = false;
     last_packet_us = 0;
     pcm_ring_reset(&input);
+    pcm_ring_reset(&microphone_output);
     portEXIT_CRITICAL(&input_lock);
 }
 
@@ -172,6 +214,7 @@ void tud_resume_cb(void)
     state.mounted = true;
     last_packet_us = 0;
     pcm_ring_reset(&input);
+    pcm_ring_reset(&microphone_output);
     portEXIT_CRITICAL(&input_lock);
 }
 

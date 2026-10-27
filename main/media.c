@@ -4,6 +4,7 @@
 #include <string.h>
 #include "av_render.h"
 #include "av_render_default.h"
+#include "aec_processor.h"
 #include "audio_render.h"
 #include "bsp/esp_mosaico.h"
 #include "esp_audio_dec_default.h"
@@ -104,6 +105,12 @@ static int gate_write(audio_render_handle_t handle, av_render_audio_frame_t *fra
         }
         gate->applied_volume = requested_volume;
     }
+    if (frame->data && frame->size >= (int)sizeof(int16_t) &&
+        frame->size % (int)sizeof(int16_t) == 0) {
+        /* The decoded downlink is the software AEC reference before ES8311 playback. */
+        aec_processor_feed_reference_48k((const int16_t *)frame->data,
+                                          (size_t)frame->size / sizeof(int16_t));
+    }
     int result = audio_render_write(gate->inner, frame);
     if (!result && frame->size > 0) {
         atomic_fetch_add(&rendered_frames, 1);
@@ -160,6 +167,9 @@ esp_err_t media_init(void)
     if (!speaker || !microphone) {
         return ESP_FAIL;
     }
+    if (aec_processor_init() != ESP_OK) {
+        return ESP_FAIL;
+    }
     usb_capture_set_microphone(microphone);
     return ESP_OK;
 }
@@ -209,7 +219,7 @@ esp_err_t media_session_open(esp_webrtc_media_provider_t *provider)
         return ESP_FAIL;
     }
     *provider = (esp_webrtc_media_provider_t) {.capture = capture, .player = player};
-    ESP_LOGI("MEDIA", "USB speaker PCM or onboard microphone -> 48 kHz mono Opus; downlink -> ES8311");
+    ESP_LOGI("MEDIA", "USB speaker PCM or AEC-processed onboard microphone -> 48 kHz mono Opus; downlink -> ES8311");
     return ESP_OK;
 }
 
