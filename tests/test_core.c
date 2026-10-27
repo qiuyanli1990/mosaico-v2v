@@ -1,0 +1,149 @@
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "cJSON.h"
+#include "pcm_ring.h"
+#include "translation_protocol.h"
+
+static void test_ring(void)
+{
+    int16_t storage[7];
+    pcm_ring_t ring = {.samples = storage, .capacity = 7};
+    int16_t reference[7];
+    size_t reference_count = 0;
+    uint64_t dropped = 0;
+    unsigned random = 1234;
+    for (unsigned operation = 0; operation < 20000; ++operation) {
+        random = random * 1664525U + 1013904223U;
+        if (random % 31 == 0) {
+            pcm_ring_reset(&ring);
+            reference_count = 0;
+        } else if (random & 1) {
+            size_t count = random % 23;
+            int16_t values[23];
+            for (size_t i = 0; i < count; ++i) {
+                values[i] = (int16_t)(operation + i);
+                if (reference_count == 7) {
+                    memmove(reference, reference + 1, 6 * sizeof(*reference));
+                    --reference_count;
+                    ++dropped;
+                }
+                reference[reference_count++] = values[i];
+            }
+            pcm_ring_write(&ring, values, count);
+        } else {
+            size_t requested = random % 11;
+            int16_t values[11] = {0};
+            size_t expected = requested < reference_count ? requested : reference_count;
+            assert(pcm_ring_read(&ring, values, requested) == expected);
+            assert(memcmp(values, reference, expected * sizeof(*reference)) == 0);
+            memmove(reference, reference + expected, (reference_count - expected) * sizeof(*reference));
+            reference_count -= expected;
+        }
+        assert(ring.count == reference_count);
+        assert(ring.dropped == dropped);
+        assert(ring.count <= ring.capacity);
+    }
+}
+
+static const cJSON *field(const cJSON *object, const char *key)
+{
+    const cJSON *value = cJSON_GetObjectItemCaseSensitive(object, key);
+    assert(value);
+    return value;
+}
+
+static void test_join_contract(void)
+{
+    translation_request_t request = {
+        .channel = "mosaico_unique", .device_uid = "12345", .agent_uid = "88888",
+        .voice_id = "male-qn-qingse", .source_language = "zh-CN",
+        .target_language = "en-US", .tts_enabled = true, .idle_timeout = 300,
+    };
+    char *text = translation_join_json(&request);
+    assert(text);
+    cJSON *json = cJSON_Parse(text);
+    assert(json);
+    assert(strcmp(field(json, "preset")->valuestring, "v2vt_base") == 0);
+    const cJSON *properties = field(json, "properties");
+    assert(strcmp(field(properties, "channel")->valuestring, request.channel) == 0);
+    assert(!cJSON_GetObjectItemCaseSensitive(properties, "token"));
+    assert(!cJSON_GetObjectItemCaseSensitive(properties, "agent_rtm_uid"));
+    assert(strcmp(field(properties, "agent_rtc_uid")->valuestring, "88888") == 0);
+    assert(cJSON_IsTrue(field(properties, "enable_string_uid")));
+    const cJSON *uids = field(properties, "remote_rtc_uids");
+    assert(cJSON_GetArraySize(uids) == 1);
+    assert(strcmp(cJSON_GetArrayItem(uids, 0)->valuestring, "12345") == 0);
+    assert(cJSON_IsFalse(field(field(properties, "advanced_features"), "enable_rtm")));
+    assert(strcmp(field(field(properties, "parameters"), "data_channel")->valuestring, "datastream") == 0);
+    assert(strcmp(field(field(properties, "asr"), "language")->valuestring, "zh-CN") == 0);
+    assert(strcmp(field(field(properties, "translation"), "language")->valuestring, "en-US") == 0);
+    assert(cJSON_IsTrue(field(field(properties, "tts"), "enable")));
+    assert(strcmp(field(field(properties, "tts"), "voice_id")->valuestring, "male-qn-qingse") == 0);
+    cJSON_Delete(json);
+    cJSON_free(text);
+    request.agent_uid = request.device_uid;
+    assert(!translation_join_json(&request));
+    request.agent_uid = "4294967296";
+    assert(!translation_join_json(&request));
+    request.agent_uid = "agent/unsafe";
+    assert(!translation_join_json(&request));
+    request.agent_uid = "88888";
+    request.target_language = "sq-AL";
+    request.tts_enabled = false;
+    text = translation_join_json(&request);
+    assert(text);
+    json = cJSON_Parse(text);
+    assert(cJSON_IsFalse(field(field(field(json, "properties"), "tts"), "enable")));
+    cJSON_Delete(json);
+    cJSON_free(text);
+    request.tts_enabled = true;
+    assert(!translation_join_json(&request));
+    assert(translation_language_index("zh-CN") < TRANSLATION_LANGUAGE_COUNT);
+    assert(translation_tts_language_count() == 35);
+}
+
+static void test_responses(void)
+{
+    char id[128];
+    char state[32];
+    assert(translation_parse_agent("{\"agent_id\":\"agent_abc-123\",\"status\":\"RUNNING\"}", id, sizeof(id)));
+    assert(strcmp(id, "agent_abc-123") == 0);
+    const char *invalid[] = {
+        "{}", "null", "[]", "{", "{\"agent_id\":12}", "{\"agent_id\":\"\"}",
+        "{\"agent_id\":\"../other\"}", "{\"agent_id\":\"abc?token=foo\"}",
+        "{\"agent_id\":\"abc\"} trailing",
+    };
+    for (size_t i = 0; i < sizeof(invalid) / sizeof(*invalid); ++i) {
+        assert(!translation_parse_agent(invalid[i], id, sizeof(id)));
+    }
+    assert(!translation_parse_agent("{\"agent_id\":\"longer\"}", id, 4));
+    assert(translation_parse_status("{\"status\":\"STOPPED\"}", state, sizeof(state)));
+    assert(strcmp(state, "STOPPED") == 0);
+    assert(!translation_parse_status("{\"status\":false}", state, sizeof(state)));
+}
+
+static void test_channels(void)
+{
+    unsigned char entropy[16] = {0};
+    char first[64], second[64];
+    assert(!translation_channel_from_random(entropy, first, 40));
+    assert(translation_channel_from_random(entropy, first, sizeof(first)));
+    assert(strcmp(first, "mosaico_00000000000000000000000000000000") == 0);
+    entropy[15] = 255;
+    assert(translation_channel_from_random(entropy, second, sizeof(second)));
+    assert(strcmp(first, second) != 0);
+    assert(strlen(second) == 40);
+}
+
+int main(void)
+{
+    test_ring();
+    test_join_contract();
+    test_responses();
+    test_channels();
+    puts("PASS: PCM overflow/wraparound, V2V contract, response validation, unique channel formatting");
+    return 0;
+}
+

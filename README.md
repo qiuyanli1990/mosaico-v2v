@@ -1,0 +1,177 @@
+# Mosaico USB Translator
+
+Standalone ESP32-S31 firmware for a macOS USB playback device that translates
+Chinese media audio into English speech using Agora V2V. English speech plays
+from Mosaico's own speaker. Mac audio is captured through USB when connected;
+otherwise the onboard microphone is used.
+
+## Fixed demo configuration
+
+| Setting | Value |
+| --- | --- |
+| App ID | configured in `sdkconfig.local` |
+| Source / target | Selectable from 60 V2V language codes |
+| TTS | enabled, `male-qn-qingse` |
+| Device RTC identifier | String UID `12345`, WHIP `stringuid` |
+| V2V Agent RTC UID | String UID `88888` |
+| Channel | `mosaico_` plus 128 random bits, new for each Start |
+| V2V RTC Token | omitted, certificate-disabled project |
+| Media | duplex WHIP/WebRTC, Opus, 48 kHz mono; USB or onboard microphone input |
+| USB | UAC2, 48 kHz / 16-bit stereo output, no USB microphone |
+
+No channel name or UID needs to be entered by the demonstrator.
+
+## Build
+
+Requirements: macOS, Python 3.10+, Git, CMake, Ninja, Xcode Command Line Tools,
+and network access to GitHub and the ESP Component Registry.
+
+```sh
+python3 scripts/bootstrap.py --install-idf
+cp sdkconfig.local.example sdkconfig.local
+# Edit sdkconfig.local with your Agora App ID and REST customer credentials.
+bash scripts/idf.sh --preview set-target esp32s31
+bash scripts/idf.sh build
+python3 scripts/test_host.py
+```
+
+The bootstrap pins ESP-IDF to Mosaico's documented commit and installs tools in
+`.tools/`; it does not change another project's SDK. Dependency commits and the
+single compatibility patch are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+`dependencies.lock` records the resolved Registry components.
+
+`sdkconfig.local` overrides application settings on subsequent invocations too.
+Keep the App ID and Customer ID/Secret together in that file. Leave
+`CONFIG_TRANSLATOR_APP_CERT` empty when App Certificate is disabled. This demo
+does not yet generate the RTC Token required for a certificate-enabled project;
+it rejects a nonempty Certificate before creating a V2V Agent.
+Do not commit this file, generated `sdkconfig`, or build artifacts containing
+credentials. The firmware still requires HTTP Basic credentials to call V2V
+Join/Query/Leave. A certificate-disabled RTC project does not remove REST Basic
+authentication. WHIP uses the reference demo's JWT mechanism, with App ID as the
+signing value for a certificate-disabled project; this is separate from an RTC
+Token.
+
+Wi-Fi can be configured on the Mosaico touchscreen. The optional Wi-Fi SSID and
+password in `sdkconfig.local` are used only when the device has no saved Wi-Fi
+credentials. A successful touchscreen connection is saved in NVS and takes
+priority on later boots. Building or flashing the application without erasing
+NVS preserves that selection.
+
+Build outputs are `build/mosaico_translator.bin`, its ELF/map, the bootloader and
+partition table. This project intentionally provides no automatic flash command.
+
+## Installation boundary
+
+**This is a standalone ESP-IDF application with a standalone partition table.**
+It has not been packaged into Mosaico's retained Vibe Mode/ESP-Iris application
+contract. Do not apply this partition table over a factory/retained installation
+without first selecting and validating a migration/install method for the actual
+device. Build success does not establish that an existing Mosaico can safely be
+updated with these images. No device is flashed by the build or bootstrap.
+
+In normal operation the USB High-Speed OTG connector belongs to UAC, so it cannot
+simultaneously provide an ESP-Iris USB transport. UART is selected for logs.
+Select the appropriate installation and recovery procedure before hardware work.
+
+## Demonstration
+
+1. Optionally connect Mosaico's **USB OTG** connector to the Mac using a data
+   cable. When connected, Mac audio sent to the `mosaico` speaker is translated;
+   when disconnected, the onboard microphone is used instead.
+2. On first boot without Wi-Fi credentials, the Wi-Fi setup page opens. Tap
+   **Scan networks**, select a network, enter its password on the touchscreen
+   keyboard, and tap **Connect**. Open networks connect without a password.
+   The page reports connection or scan errors; tap a network again to retry.
+   Later, tap **Wi-Fi** on the translation screen to switch networks.
+3. Wait for `Wi-Fi ON` and `API SET` on the device. `USB ON` is only needed for
+   Mac audio input.
+4. If using the Mac, choose **mosaico** as the output device in macOS Sound
+   settings.
+   Audio MIDI Setup should report 48,000 Hz, stereo, 16-bit.
+5. Select source and target languages, then press **Start translation**. For a
+   target language without a TTS voice, the device automatically uses subtitle-only mode.
+6. The input meter should move; only returned English speech is played locally.
+7. Set TTS speaker loudness with the device's slider. Host mute suppresses the
+   translation input. Host UAC volume is recorded separately from TTS volume;
+   use 100% Mac volume for a predictable demo input.
+8. Press **Stop translation** to gate audio immediately and clean up the Agent.
+   The next Start creates a different channel using the same fixed UIDs.
+
+Translation requires Wi-Fi internet access. This version has no desktop
+companion or audio gateway. With USB connected, system sounds routed to the
+`mosaico` output become translation input; without USB, the onboard microphone
+provides the input.
+
+## Data and session flow
+
+```text
+Mac USB PCM or onboard microphone -> mono esp_capture source -> Opus
+ -> Agora duplex WHIP -> RTC channel -> V2V Agent
+ -> downlink Opus -> decoder -> gated renderer -> ES8311 speaker
+
+Device HTTPS -> V2V Join / Query / Leave (Basic authentication)
+```
+
+The input queue holds at most 100 ms. Overflow discards the oldest samples;
+underflow inserts paced silence. This bounds local input delay; it cannot prevent
+cloud-side translation or TTS backlog. A 100 ms initial downlink playout buffer
+matches the reference demo. Measure end-to-end latency on hardware.
+
+The session task owns cloud requests and WebRTC resources. Stop gates incoming
+and outgoing audio before any network cleanup. WebRTC is closed before media
+handles are freed. The pending Agent ID is committed to NVS and retried after
+reboot/network recovery. New sessions do not start while known Agent cleanup is
+pending. A response lost after cloud creation cannot always be reconciled; the
+Agent's configured 300-second idle timeout is the fallback.
+
+Connection loss stops the session. Reconnect and press Start for a fresh one;
+the device does not silently start new billable Agents in a retry loop. A
+disabled-by-default menuconfig option enables a single automatic startup.
+Time synchronization is required before HTTPS/WHIP.
+
+## Verification and remaining hardware checks
+
+Verified on macOS; touchscreen Wi-Fi changes rebuilt on 2026-10-26:
+
+- The pinned ESP-IDF toolchain built and linked the ESP32-S31 application,
+  bootloader and partition table successfully.
+- The application image is `0x33b900` bytes (about 3.23 MiB), fitting the 8 MiB
+  application partition with 60% free.
+- Host tests passed with AddressSanitizer and UndefinedBehaviorSanitizer;
+  Python script compilation and shell syntax checks passed.
+- The no-media WHIP signaling/authentication probe passed, as detailed below.
+
+The host test uses AddressSanitizer and UndefinedBehaviorSanitizer. It exercises
+PCM queue wraparound/overflow against a reference model, V2V JSON fields and
+token omission, malformed responses, fixed UID validation, and channel encoding.
+
+Hardware/service acceptance must still verify:
+
+- UAC enumeration, stereo PCM delivery and unplug/sleep/replug on macOS.
+- Mosaico board revision, PSRAM configuration, touch, and ES8311 playback.
+- Touchscreen Wi-Fi scanning, keyboard entry, NVS persistence and reboot reconnect.
+- WHIP ICE/media delivery and String UID `stringuid=12345` identity mapping into RTC/V2V.
+- V2V listening to UID 12345 and publishing English TTS into the same channel.
+- Voice entitlement and English synthesis using `male-qn-qingse`.
+- Start/Stop, reboot cleanup, lost network and lost USB, and 30-minute latency drift.
+
+Useful UART markers include `Mounted as Mosaico`, `New channel=`,
+`/join HTTP 200`, `Duplex WebRTC connected`, and `/leave HTTP 200`.
+If WebRTC connects but no TTS arrives, verify Agent state and channel/UID identity
+before changing the local speaker path.
+
+## Languages and subtitles
+
+The V2V request selects DataStream and disables RTM. The source and target lists
+contain 60 language codes; 35 have the provided TTS voice entitlement. For
+targets without TTS support, the request sends `tts.enable=false` and the device
+displays received Agent transcript text as subtitles. Some TTS-supported
+languages still require a voice entitlement from the TTS Worker.
+
+## Service probe evidence
+
+The configured WHIP gateway requires `stringuid=12345`; an earlier probe with
+`uid=12345` returned `400 invalid stringuid`. The V2V Join request now sets
+`properties.enable_string_uid=true`, so its `remote_rtc_uids` and
+`agent_rtc_uid` values use the same String UID mode.
