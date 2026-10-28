@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "esp_aec.h"
+#include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -19,9 +20,10 @@ static const char *TAG = "AEC";
 
 static aec_handle_t *aec;
 static int aec_chunk;
-static int16_t microphone_buffer[AEC_INPUT_CAPACITY];
-static int16_t reference_buffer[AEC_REFERENCE_CAPACITY];
-static int16_t output_buffer[AEC_OUTPUT_CAPACITY];
+/* CPU-only PCM rings; keep internal RAM available for peripheral DMA. */
+static EXT_RAM_BSS_ATTR int16_t microphone_buffer[AEC_INPUT_CAPACITY];
+static EXT_RAM_BSS_ATTR int16_t reference_buffer[AEC_REFERENCE_CAPACITY];
+static EXT_RAM_BSS_ATTR int16_t output_buffer[AEC_OUTPUT_CAPACITY];
 static pcm_ring_t microphone = {
     .samples = microphone_buffer, .capacity = AEC_INPUT_CAPACITY
 };

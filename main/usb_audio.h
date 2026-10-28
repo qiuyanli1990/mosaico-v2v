@@ -18,7 +18,7 @@ typedef struct {
 
 esp_err_t usb_audio_init(void);
 bool usb_audio_is_mounted(void);
-void usb_audio_enable_forwarding(bool enabled);
+void usb_audio_set_forwarding(bool speaker_input, bool mic_output_enabled);
 void usb_audio_clear(void);
 size_t usb_audio_read(int16_t *samples, size_t count);
 void usb_audio_write_microphone(const int16_t *samples, size_t count);

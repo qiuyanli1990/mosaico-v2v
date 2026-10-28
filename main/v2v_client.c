@@ -126,14 +126,15 @@ static esp_err_t request(esp_http_client_method_t method, const char *path,
 }
 
 esp_err_t v2v_join(const char *channel, const char *source_language,
-                   const char *target_language, char *agent_id, size_t capacity)
+                   const char *device_uid, const char *target_language,
+                   char *agent_id, size_t capacity)
 {
-    if (!channel || !source_language || !target_language || !agent_id || !capacity) {
+    if (!channel || !source_language || !device_uid || !target_language || !agent_id || !capacity) {
         return ESP_ERR_INVALID_ARG;
     }
     agent_id[0] = '\0';
     translation_request_t configuration = {
-        .channel = channel, .device_uid = TRANSLATOR_DEVICE_UID,
+        .channel = channel, .device_uid = device_uid,
         .agent_uid = TRANSLATOR_AGENT_UID, .voice_id = CONFIG_TRANSLATOR_VOICE_ID,
         .source_language = source_language, .target_language = target_language,
         .tts_enabled = translation_language_tts_supported(target_language),

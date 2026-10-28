@@ -1,5 +1,7 @@
 #include "usb_audio.h"
+#include "usb_descriptors.h"
 #include <string.h>
+#include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -8,23 +10,28 @@
 
 #define INPUT_BUFFER_SAMPLES 4800
 #define MIC_OUTPUT_BUFFER_SAMPLES 9600
+#define MIC_OUTPUT_WRITE_CHUNK_SAMPLES 256
 
 static portMUX_TYPE input_lock = portMUX_INITIALIZER_UNLOCKED;
-static int16_t input_buffer[INPUT_BUFFER_SAMPLES];
+/* UAC callbacks copy PCM to/from these rings; USB DMA uses its own buffers. */
+static EXT_RAM_BSS_ATTR int16_t input_buffer[INPUT_BUFFER_SAMPLES];
 static pcm_ring_t input = {.samples = input_buffer, .capacity = INPUT_BUFFER_SAMPLES};
-static int16_t microphone_buffer[MIC_OUTPUT_BUFFER_SAMPLES];
+static EXT_RAM_BSS_ATTR int16_t microphone_buffer[MIC_OUTPUT_BUFFER_SAMPLES];
 static pcm_ring_t microphone_output = {
     .samples = microphone_buffer, .capacity = MIC_OUTPUT_BUFFER_SAMPLES
 };
 static usb_audio_stats_t state = {.host_volume = 100};
-static bool forwarding;
+static bool speaker_input_enabled;
+static bool microphone_output_enabled;
 static int64_t last_packet_us;
 
-/* Namespaced by main/CMakeLists.txt; keep the component's own state in sync. */
+/* Namespaced by main/CMakeLists.txt when the UAC component owns USB setup. */
+#if !CONFIG_USB_DEVICE_UAC_AS_PART
 void uac_device_mount_cb(void);
 void uac_device_umount_cb(void);
 void uac_device_suspend_cb(bool remote_wakeup_en);
 void uac_device_resume_cb(void);
+#endif
 
 static esp_err_t receive_audio(uint8_t *data, size_t length, void *ctx)
 {
@@ -48,7 +55,7 @@ static esp_err_t receive_audio(uint8_t *data, size_t length, void *ctx)
             }
         }
         portENTER_CRITICAL(&input_lock);
-        if (forwarding && !state.host_muted) {
+        if (speaker_input_enabled && !state.host_muted) {
             pcm_ring_write(&input, mono, count);
         }
         portEXIT_CRITICAL(&input_lock);
@@ -92,7 +99,8 @@ static esp_err_t provide_microphone(uint8_t *data, size_t length,
     }
     size_t samples = length / sizeof(int16_t);
     portENTER_CRITICAL(&input_lock);
-    size_t read = forwarding ? pcm_ring_read(&microphone_output, (int16_t *)data, samples) : 0;
+    size_t read = microphone_output_enabled ?
+                  pcm_ring_read(&microphone_output, (int16_t *)data, samples) : 0;
     portEXIT_CRITICAL(&input_lock);
     if (read < samples) {
         memset(data + read * sizeof(int16_t), 0,
@@ -113,6 +121,8 @@ esp_err_t usb_audio_init(void)
         .input_cb = provide_microphone,
         .set_mute_cb = host_mute,
         .set_volume_cb = host_volume,
+        .spk_itf_num = ITF_NUM_AUDIO_STREAMING_SPK,
+        .mic_itf_num = ITF_NUM_AUDIO_STREAMING_MIC,
     };
     return uac_device_init(&config);
 }
@@ -126,12 +136,17 @@ bool usb_audio_is_mounted(void)
     return mounted;
 }
 
-void usb_audio_enable_forwarding(bool enabled)
+void usb_audio_set_forwarding(bool speaker_input, bool mic_output_enabled)
 {
     portENTER_CRITICAL(&input_lock);
-    forwarding = enabled;
-    pcm_ring_reset(&input);
-    pcm_ring_reset(&microphone_output);
+    if (speaker_input_enabled != speaker_input) {
+        pcm_ring_reset(&input);
+        speaker_input_enabled = speaker_input;
+    }
+    if (microphone_output_enabled != mic_output_enabled) {
+        pcm_ring_reset(&microphone_output);
+        microphone_output_enabled = mic_output_enabled;
+    }
     portEXIT_CRITICAL(&input_lock);
 }
 
@@ -156,11 +171,18 @@ void usb_audio_write_microphone(const int16_t *samples, size_t count)
     if (!samples || !count) {
         return;
     }
-    portENTER_CRITICAL(&input_lock);
-    if (forwarding) {
-        pcm_ring_write(&microphone_output, samples, count);
+    for (size_t offset = 0; offset < count;) {
+        size_t chunk = count - offset;
+        if (chunk > MIC_OUTPUT_WRITE_CHUNK_SAMPLES) {
+            chunk = MIC_OUTPUT_WRITE_CHUNK_SAMPLES;
+        }
+        portENTER_CRITICAL(&input_lock);
+        if (microphone_output_enabled) {
+            pcm_ring_write(&microphone_output, samples + offset, chunk);
+        }
+        portEXIT_CRITICAL(&input_lock);
+        offset += chunk;
     }
-    portEXIT_CRITICAL(&input_lock);
 }
 
 void usb_audio_get_stats(usb_audio_stats_t *stats)
@@ -180,7 +202,9 @@ void usb_audio_get_stats(usb_audio_stats_t *stats)
 
 void tud_mount_cb(void)
 {
+#if !CONFIG_USB_DEVICE_UAC_AS_PART
     uac_device_mount_cb();
+#endif
     portENTER_CRITICAL(&input_lock);
     state.mounted = true;
     last_packet_us = 0;
@@ -192,7 +216,9 @@ void tud_mount_cb(void)
 
 void tud_umount_cb(void)
 {
+#if !CONFIG_USB_DEVICE_UAC_AS_PART
     uac_device_umount_cb();
+#endif
     portENTER_CRITICAL(&input_lock);
     state.mounted = false;
     last_packet_us = 0;
@@ -203,13 +229,19 @@ void tud_umount_cb(void)
 
 void tud_suspend_cb(bool remote_wakeup_en)
 {
+#if !CONFIG_USB_DEVICE_UAC_AS_PART
     uac_device_suspend_cb(remote_wakeup_en);
+#else
+    (void)remote_wakeup_en;
+#endif
     tud_umount_cb();
 }
 
 void tud_resume_cb(void)
 {
+#if !CONFIG_USB_DEVICE_UAC_AS_PART
     uac_device_resume_cb();
+#endif
     portENTER_CRITICAL(&input_lock);
     state.mounted = true;
     last_packet_us = 0;

@@ -70,15 +70,40 @@ without first selecting and validating a migration/install method for the actual
 device. Build success does not establish that an existing Mosaico can safely be
 updated with these images. No device is flashed by the build or bootstrap.
 
-In normal operation the USB High-Speed OTG connector belongs to UAC, so it cannot
-simultaneously provide an ESP-Iris USB transport. UART is selected for logs.
+In normal operation the USB High-Speed OTG connector exposes a composite UAC2
+audio device and CDC serial console. The application uses CDC for logs while
+macOS uses the audio interfaces. This does not provide the ESP-Iris USB transport.
 Select the appropriate installation and recovery procedure before hardware work.
+
+## Runtime logs
+
+The OTG connector enumerates as one USB device in download mode. After the
+application starts, it re-enumerates as a composite audio and CDC device with a
+different product ID (`0x4012`). Flash through the download-mode port first:
+
+```sh
+bash scripts/idf.sh -p /dev/cu.usbmodem1201 app-flash
+ls /dev/cu.*
+bash scripts/idf.sh -p /dev/cu.usbmodemNEW monitor --no-reset
+```
+
+Replace each example port with the name shown on your Mac. Use the newly
+enumerated CDC port for `monitor`; the download-mode port disappears after the
+application takes over USB. Press
+**Ctrl+]** to exit; the application keeps running. Press **Ctrl+T**, then **L**
+to toggle log saving. The firmware retains recent startup logs and sends them
+when the CDC port is opened, so the monitor can be attached after boot.
+Each CDC connection also prints a `USB_CONSOLE` banner with a boot ID, reset
+reason, and uptime. A changed boot ID indicates a device restart; the same ID
+with increasing uptime indicates a USB reconnection within the same boot.
 
 ## Demonstration
 
-1. Optionally connect Mosaico's **USB OTG** connector to the Mac using a data
-   cable. When connected, Mac audio sent to the `mosaico` speaker is translated;
-   when disconnected, the onboard microphone is used instead.
+1. Connect Mosaico's **USB OTG** connector to the Mac using a data cable.
+   Starting translation creates two unique channels: `<base>_speaker` for Mac
+   speaker audio and `<base>_mic` for the onboard microphone. The microphone
+   channel applies AEC and sends translated TTS to the computer's `Mosaico`
+   microphone input; the speaker channel plays translated TTS on Mosaico.
 2. On first boot without Wi-Fi credentials, the Wi-Fi setup page opens. Tap
    **Scan networks**, select a network, enter its password on the touchscreen
    keyboard, and tap **Connect**. Open networks connect without a password.

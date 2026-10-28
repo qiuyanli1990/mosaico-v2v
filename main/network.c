@@ -2,6 +2,7 @@
 #include <stdatomic.h>
 #include <string.h>
 #include <time.h>
+#include "esp_attr.h"
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_netif.h"
@@ -73,6 +74,7 @@ static esp_err_t apply_desired_config(void)
     portENTER_CRITICAL(&lock);
     switching = false;
     if (result != ESP_OK) {
+        ESP_LOGE(TAG, "apply Wi-Fi config/connect failed: %s", esp_err_to_name(result));
         status.connection = NETWORK_FAILED;
     }
     portEXIT_CRITICAL(&lock);
@@ -81,9 +83,13 @@ static esp_err_t apply_desired_config(void)
 
 static void scan_done(void)
 {
-    wifi_ap_record_t records[NETWORK_MAX_APS];
+    /* Only the serialized default event loop uses this staging buffer. Keep
+     * the AP records off its small stack; the driver copies them to CPU RAM. */
+    static EXT_RAM_BSS_ATTR wifi_ap_record_t records[NETWORK_MAX_APS];
     uint16_t count = NETWORK_MAX_APS;
     esp_err_t result = esp_wifi_scan_get_ap_records(&count, records);
+    ESP_LOGI(TAG, "Wi-Fi scan done: result=%s records=%u",
+             esp_err_to_name(result), (unsigned)count);
     bool reconnect;
     portENTER_CRITICAL(&lock);
     ap_count = 0;
@@ -118,8 +124,12 @@ static void network_event(void *arg, esp_event_base_t base, int32_t id, void *ev
 {
     (void)arg;
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
+        ESP_LOGI(TAG, "WIFI_EVENT_STA_START received; credentials=%d", has_credentials);
         if (network_has_credentials()) {
-            esp_wifi_connect();
+            esp_err_t result = esp_wifi_connect();
+            if (result != ESP_OK) {
+                ESP_LOGE(TAG, "Initial Wi-Fi connect failed: %s", esp_err_to_name(result));
+            }
         }
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_SCAN_DONE) {
         scan_done();
@@ -141,6 +151,8 @@ static void network_event(void *arg, esp_event_base_t base, int32_t id, void *ev
                             has_credentials ? NETWORK_FAILED : NETWORK_NO_CREDENTIALS;
         status.disconnect_reason = disconnected->reason;
         portEXIT_CRITICAL(&lock);
+        ESP_LOGW(TAG, "Wi-Fi disconnected: reason=%d retry=%d switching=%d",
+                 disconnected->reason, retry, do_switch);
         if (do_switch) {
             esp_err_t result = apply_desired_config();
             if (result != ESP_OK) {
@@ -192,35 +204,55 @@ esp_err_t network_start(void)
     }
     esp_err_t result = esp_netif_init();
     if (result != ESP_OK) {
+        ESP_LOGE(TAG, "esp_netif_init failed: %s", esp_err_to_name(result));
         return result;
     }
+    ESP_LOGI(TAG, "esp_netif_init completed");
     result = esp_event_loop_create_default();
     if (result != ESP_OK) {
+        ESP_LOGE(TAG, "esp_event_loop_create_default failed: %s", esp_err_to_name(result));
         return result;
     }
+    ESP_LOGI(TAG, "default event loop created");
     if (!esp_netif_create_default_wifi_sta()) {
+        ESP_LOGE(TAG, "esp_netif_create_default_wifi_sta failed");
         return ESP_ERR_NO_MEM;
     }
+    ESP_LOGI(TAG, "default Wi-Fi STA netif created");
     wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
     result = esp_wifi_init(&init);
     if (result != ESP_OK) {
+        ESP_LOGE(TAG, "esp_wifi_init failed: %s", esp_err_to_name(result));
         return result;
     }
+    ESP_LOGI(TAG, "esp_wifi_init completed");
     result = esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, network_event, NULL);
     if (result == ESP_OK) {
         result = esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, network_event, NULL);
     }
+    if (result != ESP_OK) {
+        ESP_LOGE(TAG, "Wi-Fi event handler registration failed: %s", esp_err_to_name(result));
+    }
     if (result == ESP_OK) {
         result = esp_wifi_set_storage(WIFI_STORAGE_RAM);
+        if (result != ESP_OK) {
+            ESP_LOGE(TAG, "esp_wifi_set_storage failed: %s", esp_err_to_name(result));
+        }
     }
     if (result == ESP_OK) {
         result = esp_wifi_set_mode(WIFI_MODE_STA);
+        if (result != ESP_OK) {
+            ESP_LOGE(TAG, "esp_wifi_set_mode failed: %s", esp_err_to_name(result));
+        }
     }
     if (result == ESP_OK && available) {
         wifi_config_t config = {0};
         memcpy(config.sta.ssid, ssid, strlen(ssid));
         memcpy(config.sta.password, password, strlen(password));
         result = esp_wifi_set_config(WIFI_IF_STA, &config);
+        if (result != ESP_OK) {
+            ESP_LOGE(TAG, "esp_wifi_set_config failed: %s", esp_err_to_name(result));
+        }
     }
     if (result != ESP_OK) {
         return result;
@@ -234,26 +266,42 @@ esp_err_t network_start(void)
     portEXIT_CRITICAL(&lock);
     memset(password, 0, sizeof(password));
     result = esp_wifi_start();
-    if (result == ESP_OK) {
-        result = esp_wifi_set_ps(WIFI_PS_NONE);
+    if (result != ESP_OK) {
+        ESP_LOGE(TAG, "esp_wifi_start failed: %s", esp_err_to_name(result));
+        return result;
     }
-    if (result == ESP_OK) {
+    portENTER_CRITICAL(&lock);
+    started = true;
+    portEXIT_CRITICAL(&lock);
+    ESP_LOGI(TAG, "Wi-Fi start completed; scanning is available");
+
+    result = esp_wifi_set_ps(WIFI_PS_NONE);
+    if (result != ESP_OK) {
+        ESP_LOGW(TAG, "esp_wifi_set_ps(WIFI_PS_NONE) failed: %s; Wi-Fi remains available",
+                 esp_err_to_name(result));
+    }
+    {
         esp_sntp_config_t time_config = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
-        result = esp_netif_sntp_init(&time_config);
+        esp_err_t sntp_result = esp_netif_sntp_init(&time_config);
+        if (sntp_result != ESP_OK) {
+            ESP_LOGW(TAG, "esp_netif_sntp_init failed: %s; Wi-Fi remains available",
+                     esp_err_to_name(sntp_result));
+        }
     }
-    if (result == ESP_OK) {
-        portENTER_CRITICAL(&lock);
-        started = true;
-        portEXIT_CRITICAL(&lock);
-    }
-    return result;
+    return ESP_OK;
 }
 
 esp_err_t network_scan_start(void)
 {
+    bool wifi_started;
+    bool already_scanning;
     portENTER_CRITICAL(&lock);
+    wifi_started = started;
+    already_scanning = status.scanning;
     if (!started || status.scanning) {
         portEXIT_CRITICAL(&lock);
+        ESP_LOGW(TAG, "Wi-Fi scan rejected: started=%d scanning=%d",
+                 wifi_started, already_scanning);
         return ESP_ERR_INVALID_STATE;
     }
     status.scanning = true;
@@ -261,6 +309,7 @@ esp_err_t network_scan_start(void)
     portEXIT_CRITICAL(&lock);
     wifi_scan_config_t config = {.show_hidden = false};
     esp_err_t result = esp_wifi_scan_start(&config, false);
+    ESP_LOGI(TAG, "Wi-Fi scan start returned: %s", esp_err_to_name(result));
     if (result != ESP_OK) {
         bool reconnect;
         portENTER_CRITICAL(&lock);

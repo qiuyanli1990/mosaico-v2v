@@ -1,4 +1,8 @@
 menu "Mosaico Translator"
+    config MOSAICO_USB_HIGH_SPEED
+        bool
+        default y if IDF_TARGET_ESP32S31
+
     config TRANSLATOR_WIFI_SSID
         string "Wi-Fi SSID"
         default ""
