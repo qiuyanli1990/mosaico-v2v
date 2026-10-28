@@ -1,20 +1,26 @@
 # Mosaico USB Translator
 
-Standalone ESP32-S31 firmware for a macOS USB playback device that translates
-Chinese media audio into English speech using Agora V2V. English speech plays
-from Mosaico's own speaker. Mac audio is captured through USB when connected;
-otherwise the onboard microphone is used.
+Standalone ESP32-S31 firmware with two simultaneous Agora V2V translation workers.
+The PC mode translates Mac playback and returns mic-direction TTS to the
+`mosaico-mic` USB endpoint. Travel mode translates both directions from the
+onboard microphone, plays TTS on the Mosaico speaker, and shows both transcripts.
+
+The touchscreen flow starts with Wi-Fi setup, then asks the user to choose a mode.
+The selected direction controls the speaker worker; the mic worker always uses
+the reverse direction. TTS uses `fm_02_` plus a MiniMax voice ID and a requested
+speed of 1.3. The dropdown currently contains the existing default voice pending
+the application's curated voice list.
 
 ## Fixed demo configuration
 
 | Setting | Value |
 | --- | --- |
 | App ID | configured in `sdkconfig.local` |
-| Source / target | Selectable from 60 V2V language codes |
-| TTS | enabled, `male-qn-qingse` |
-| Device RTC identifier | String UID `12345`, WHIP `stringuid` |
+| Source / target | Speaker direction selectable from 60 V2V language codes; mic direction is reversed |
+| TTS | MiniMax voice ID prefixed with `fm_02_`, requested speed 1.3 |
+| Device RTC identifiers | Speaker `12345`; mic `12346` |
 | V2V Agent RTC UID | String UID `88888` |
-| Channel | `mosaico_` plus 128 random bits, new for each Start |
+| Channels | Unique `mosaico_..._speaker` and `mosaico_..._mic` for each Start |
 | V2V RTC Token | omitted, certificate-disabled project |
 | Media | duplex WHIP/WebRTC, Opus, 48 kHz mono; onboard mic uses ESP-SR software-reference AEC |
 | USB | UAC2, 48 kHz / 16-bit stereo speaker output and mono microphone input |

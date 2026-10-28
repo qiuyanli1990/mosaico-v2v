@@ -66,6 +66,74 @@ static const translation_language_t languages[TRANSLATION_LANGUAGE_COUNT] = {
     {"cy-GB", "Welsh", "Cymraeg", false},
 };
 
+static const translation_voice_t voices[] = {
+    {"male-qn-qingse", "Qingse (male)", "chinese english"},
+};
+
+static const char *voice_languages_for(const char *language_code)
+{
+    if (!language_code || strlen(language_code) < 2) {
+        return "";
+    }
+    static const struct { const char *code; const char *aliases; } map[] = {
+        {"zh", "zh chinese cantonese"}, {"en", "en english"},
+        {"ja", "ja japanese"}, {"ko", "ko korean"},
+        {"es", "es spanish"}, {"pt", "pt portuguese"},
+        {"fr", "fr french"}, {"id", "id indonesian"},
+        {"de", "de german"}, {"ru", "ru russian"},
+        {"it", "it italian"}, {"ar", "ar arabic"},
+        {"tr", "tr turkish"}, {"uk", "uk ukrainian"},
+        {"nl", "nl dutch"}, {"vi", "vi vietnamese"},
+        {"th", "th thai"}, {"pl", "pl polish"},
+        {"ro", "ro romanian"}, {"el", "el greek"},
+        {"cs", "cs czech"}, {"fi", "fi finnish"},
+        {"hi", "hi hindi"},
+    };
+    for (size_t i = 0; i < sizeof(map) / sizeof(map[0]); ++i) {
+        if (strncmp(language_code, map[i].code, 2) == 0) return map[i].aliases;
+    }
+    return "";
+}
+
+static bool voice_matches_language(const translation_voice_t *voice, const char *language_code)
+{
+    const char *aliases = voice_languages_for(language_code);
+    if (!*aliases) return false;
+    char token[24];
+    while (*aliases) {
+        while (*aliases == ' ') ++aliases;
+        size_t length = 0;
+        while (aliases[length] && aliases[length] != ' ') ++length;
+        if (length >= 3 && length < sizeof(token)) {
+            memcpy(token, aliases, length);
+            token[length] = '\0';
+            if (strstr(voice->language, token)) return true;
+        }
+        aliases += length;
+    }
+    return false;
+}
+
+size_t translation_voice_count_for_language(const char *language_code)
+{
+    size_t count = 0;
+    for (size_t i = 0; i < sizeof(voices) / sizeof(voices[0]); ++i) {
+        count += voice_matches_language(&voices[i], language_code) ? 1 : 0;
+    }
+    return count;
+}
+
+const translation_voice_t *translation_voice_for_language(const char *language_code,
+                                                          size_t option_index)
+{
+    for (size_t i = 0, matched = 0; i < sizeof(voices) / sizeof(voices[0]); ++i) {
+        if (voice_matches_language(&voices[i], language_code) && matched++ == option_index) {
+            return &voices[i];
+        }
+    }
+    return NULL;
+}
+
 const translation_language_t *translation_language_at(size_t index)
 {
     return index < TRANSLATION_LANGUAGE_COUNT ? &languages[index] : NULL;
@@ -189,7 +257,9 @@ char *translation_join_json(const translation_request_t *request)
         cJSON_AddStringToObject(asr, "language", request->source_language) &&
         cJSON_AddStringToObject(translation, "language", request->target_language) &&
         cJSON_AddBoolToObject(tts, "enable", request->tts_enabled) &&
-        (!request->tts_enabled || cJSON_AddStringToObject(tts, "voice_id", request->voice_id));
+        (!request->tts_enabled ||
+         (cJSON_AddStringToObject(tts, "voice_id", request->voice_id) &&
+          cJSON_AddNumberToObject(tts, "speed", request->tts_speed)));
     /* Certificate-disabled project: deliberately omit the RTC token field. */
     char *serialized = ok ? cJSON_PrintUnformatted(root) : NULL;
     cJSON_Delete(root);

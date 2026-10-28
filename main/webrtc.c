@@ -62,9 +62,10 @@ static int rtc_event(esp_webrtc_event_t *event, void *context)
 
 static int rtc_data(esp_peer_data_frame_t *frame, void *context)
 {
-    (void)context;
+    rtc_session_t *session = context;
     if (frame && frame->data && frame->size > 0) {
-        subtitles_handle_data(frame->data, (size_t)frame->size);
+        subtitles_handle_data_for_channel(session && session->source == MEDIA_SOURCE_ONBOARD_MIC,
+                                          frame->data, (size_t)frame->size);
     }
     return 0;
 }

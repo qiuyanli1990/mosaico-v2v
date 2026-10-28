@@ -89,11 +89,11 @@ uint16_t const *tud_descriptor_string_cb(uint8_t index, uint16_t langid)
     static char const *const strings[] = {
         "",
         "Mosaico",
-        "Mosaico Translator",
+        "mosaico-speaker + mosaico-mic",
         "12345678",
         "Audio Control",
-        "Speaker",
-        "Microphone",
+        "mosaico-speaker",
+        "mosaico-mic",
         "Serial Console",
     };
     static uint16_t descriptor[32];

@@ -8,5 +8,6 @@ typedef enum {
 } usb_capture_source_id_t;
 
 void usb_capture_set_microphone(esp_codec_dev_handle_t microphone);
+void usb_capture_set_portable_mode(bool portable);
 esp_capture_audio_src_if_t *usb_capture_source(usb_capture_source_id_t source);
 

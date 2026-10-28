@@ -29,6 +29,7 @@ static audio_render_handle_t gated_renderers[MEDIA_SOURCE_COUNT];
 static atomic_bool enabled[MEDIA_SOURCE_COUNT];
 static atomic_uint volume = MEDIA_DEFAULT_SPEAKER_VOLUME;
 static atomic_uint rendered_frames[MEDIA_SOURCE_COUNT];
+static atomic_bool portable_mode;
 static portMUX_TYPE output_lock = portMUX_INITIALIZER_UNLOCKED;
 static int64_t last_output_us[MEDIA_SOURCE_COUNT];
 
@@ -112,7 +113,7 @@ static int gate_write(audio_render_handle_t handle, av_render_audio_frame_t *fra
     if (!atomic_load(&enabled[gate->source]) || !session_requested() || !network_is_connected()) {
         return 0;
     }
-    if (gate->source == MEDIA_SOURCE_ONBOARD_MIC) {
+    if (gate->source == MEDIA_SOURCE_ONBOARD_MIC && !atomic_load(&portable_mode)) {
         if (gate->info.sample_rate != 48000 || gate->info.bits_per_sample != 16 ||
             (gate->info.channel != 1 && gate->info.channel != 2) ||
             frame->size <= 0 || frame->size % (gate->info.channel * sizeof(int16_t))) {
@@ -320,7 +321,7 @@ esp_err_t media_session_open(media_source_t source, esp_webrtc_media_provider_t 
         return ESP_FAIL;
     }
     audio_render_handle_t inner;
-    if (source == MEDIA_SOURCE_USB_SPEAKER) {
+    if (source == MEDIA_SOURCE_USB_SPEAKER || atomic_load(&portable_mode)) {
         i2s_render_cfg_t output_config = {.fixed_clock = true, .play_handle = speaker};
         inner = av_render_alloc_i2s_render(&output_config);
     } else {
@@ -403,8 +404,22 @@ void media_set_enabled(media_source_t source, bool allow)
         return;
     }
     atomic_store(&enabled[source], allow);
-    usb_audio_set_forwarding(atomic_load(&enabled[MEDIA_SOURCE_USB_SPEAKER]),
-                             atomic_load(&enabled[MEDIA_SOURCE_ONBOARD_MIC]));
+    bool usb_mode = !atomic_load(&portable_mode);
+    usb_audio_set_forwarding(usb_mode && atomic_load(&enabled[MEDIA_SOURCE_USB_SPEAKER]),
+                             usb_mode && atomic_load(&enabled[MEDIA_SOURCE_ONBOARD_MIC]));
+}
+
+void media_set_portable_mode(bool portable)
+{
+    atomic_store(&portable_mode, portable);
+    usb_capture_set_portable_mode(portable);
+    usb_audio_set_forwarding(!portable && atomic_load(&enabled[MEDIA_SOURCE_USB_SPEAKER]),
+                             !portable && atomic_load(&enabled[MEDIA_SOURCE_ONBOARD_MIC]));
+}
+
+bool media_is_portable_mode(void)
+{
+    return atomic_load(&portable_mode);
 }
 
 void media_set_volume(unsigned value)
