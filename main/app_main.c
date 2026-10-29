@@ -31,7 +31,6 @@ void app_main(void)
     log_heap("Startup heap");
     bool degraded = false;
     result = ui_init();
-    bool display_ready = result == ESP_OK;
     if (result != ESP_OK) {
         ESP_LOGE("APP", "Display initialization failed: %s", esp_err_to_name(result));
         degraded = true;
@@ -58,11 +57,7 @@ void app_main(void)
         ESP_LOGE("APP", "Wi-Fi initialization failed: %s", esp_err_to_name(result));
         degraded = true;
     } else if (!network_has_credentials()) {
-        if (display_ready) {
-            ui_show_wifi_settings();
-        } else {
-            ESP_LOGW("APP", "Wi-Fi has no saved credentials; display is unavailable");
-        }
+        ESP_LOGI("APP", "No saved Wi-Fi credentials; open Wi-Fi from the Home screen");
     }
 
     result = session_init();

@@ -5,7 +5,7 @@ The PC mode translates Mac playback and returns mic-direction TTS to the
 `mosaico-mic` USB endpoint. Travel mode translates both directions from the
 onboard microphone, plays TTS on the Mosaico speaker, and shows both transcripts.
 
-The touchscreen flow starts with Wi-Fi setup, then asks the user to choose a mode.
+The v5 touchscreen starts at Home, then asks the user to choose a mode.
 The selected direction controls the speaker worker; the mic worker always uses
 the reverse direction. TTS uses `fm_02_` plus a MiniMax voice ID and a requested
 speed of 1.3. The dropdown currently contains the existing default voice pending
@@ -27,6 +27,36 @@ the application's curated voice list.
 
 No channel name or UID needs to be entered by the demonstrator.
 
+## v5 touchscreen
+
+```text
+Home -> Choose mode -> PC setup     -> PC translation
+                    -> Travel setup -> Travel translation
+
+Any page -> Wi-Fi -> Password (secured networks only)
+```
+
+Home shows the date and time, battery level, Wi-Fi status and screen brightness.
+The clock uses Beijing time (UTC+8) after network time synchronization; before
+that it shows `--:--`. The battery card reads the board's BQ27220 gauge in a
+background task. An absent or unreadable gauge shows `--%` instead of an
+estimated charge. The reading uses the pinned board BSP's default battery profile.
+
+Every page has Wi-Fi status at the upper left. Pages after Home have a Return
+button at the upper right. Return moves back one level; Wi-Fi returns to the
+page that opened it. Opening Wi-Fi while translating preserves the session;
+changing networks can stop it through the existing connection-loss handling.
+Returning from translation stops audio immediately, then allows setup changes
+after session cleanup completes.
+
+PC and Travel setup contain language and voice selection only. The separate
+translation page shows two colored direction cards with subtitles and input
+meters, plus volume and brightness controls. PC runs both directions together;
+Travel retains tap-to-speak and tap-again-to-pause direction selection.
+Brightness is shared between Home and translation, ranges from 10% to 100%,
+and is applied when the slider is released. It starts at 80% after a reboot.
+All pages use the same cream, mint and pink background with rounded cards.
+
 ## Build
 
 Requirements: macOS, Python 3.10+, Git, CMake, Ninja, Xcode Command Line Tools,
@@ -39,6 +69,7 @@ cp sdkconfig.local.example sdkconfig.local
 bash scripts/idf.sh --preview set-target esp32s31
 bash scripts/idf.sh build
 python3 scripts/test_host.py
+python3 scripts/test_ui.py
 ```
 
 The bootstrap pins ESP-IDF to Mosaico's documented commit and installs tools in
@@ -113,29 +144,30 @@ for the checkpoint/stage values and reproduction checks.
 
 ## Demonstration
 
-1. Connect Mosaico's **USB OTG** connector to the Mac using a data cable.
-   Starting translation creates two unique channels: `<base>_speaker` for Mac
-   speaker audio and `<base>_mic` for the onboard microphone. The microphone
-   channel applies AEC and sends translated TTS to the computer's `Mosaico`
-   microphone input; the speaker channel plays translated TTS on Mosaico.
-2. On first boot without Wi-Fi credentials, the Wi-Fi setup page opens. Tap
-   **Scan networks**, select a network, enter its password on the touchscreen
-   keyboard, and tap **Connect**. Open networks connect without a password.
+1. Power on Mosaico to open Home. For PC mode, connect its **USB OTG** connector
+   to the Mac using a data cable.
+2. Tap **Wi-Fi** at the upper left, tap **Scan**, select a network, enter its
+   password and tap **Connect**. Open networks connect without a password.
    The page reports connection or scan errors; tap a network again to retry.
-   Later, tap **Wi-Fi** on the translation screen to switch networks.
-3. Wait for `Wi-Fi ON` and `API SET` on the device. `USB ON` is only needed for
-   Mac audio input.
-4. If using the Mac, choose **mosaico** as the output device in macOS Sound
-   settings.
-   Audio MIDI Setup should report 48,000 Hz, stereo, 16-bit.
-5. Select source and target languages, then press **Start translation**. For a
-   target language without a TTS voice, the device automatically uses subtitle-only mode.
-6. The input meter should move; only returned English speech is played locally.
-7. Set TTS speaker loudness with the device's slider. Host mute suppresses the
-   translation input. Host UAC volume is recorded separately from TTS volume;
-   use 100% Mac volume for a predictable demo input.
-8. Press **Stop translation** to gate audio immediately and clean up the Agent.
-   The next Start creates a different channel using the same fixed UIDs.
+   Saved credentials reconnect on subsequent boots. Tap **Return** to go Home.
+3. Wait for **Wi-Fi on**. The Home clock updates after time synchronization.
+   Tap **Let's translate** and choose **PC mode** or **Travel mode**.
+4. In PC mode, select **Mosaico** as both the speaker output and microphone
+   input in the Mac application. Audio MIDI Setup should report 48,000 Hz,
+   stereo output and mono input, 16-bit.
+5. Select source and target languages and a voice. Tap **Start PC translation**
+   or **Start travel mode** to enter the translation page. A target without TTS
+   support automatically uses subtitle-only mode.
+6. PC translates Mac playback to the device speaker and the AEC-processed
+   onboard microphone to the Mac microphone input. In Travel, tap a direction
+   card to speak; tap it again to pause input, or tap the other card to switch.
+   Subtitles and meters are displayed in the corresponding cards.
+7. Adjust TTS speaker loudness and screen brightness on the translation page.
+   In PC mode, host mute suppresses Mac translation input. Host UAC volume is
+   separate from TTS volume; use 100% Mac volume for predictable input.
+8. Tap **Pause** to stop and clean up the session, then **Resume** to start
+   again, or tap **Return** to stop and go back to setup. New sessions use new
+   channels with the same fixed UIDs; wait for cleanup before changing mode.
 
 Translation requires Wi-Fi internet access. This version has no desktop
 companion or audio gateway. With USB connected, system sounds routed to the
@@ -184,15 +216,18 @@ Time synchronization is required before HTTPS/WHIP.
 
 ## Verification and remaining hardware checks
 
-Verified on macOS; touchscreen Wi-Fi changes rebuilt on 2026-10-26:
+Verified on macOS; v5 UI rebuilt on 2026-10-29:
 
 - The pinned ESP-IDF toolchain built and linked the ESP32-S31 application,
   bootloader and partition table successfully.
-- The application image is `0x33b900` bytes (about 3.23 MiB), fitting the 8 MiB
-  application partition with 60% free.
+- The application image is about 3.34 MiB, fitting the 8 MiB application
+  partition with 58% free.
 - Host tests passed with AddressSanitizer and UndefinedBehaviorSanitizer;
   Python script compilation and shell syntax checks passed.
 - The no-media WHIP signaling/authentication probe passed, as detailed below.
+- The v5 UI host test passes using the actual LVGL renderer, including navigation,
+  dropdown dismissal, session cleanup gating, PC/Travel controls, secure/open
+  Wi-Fi, password clearing, brightness synchronization and volume forwarding.
 
 The host test uses AddressSanitizer and UndefinedBehaviorSanitizer. It exercises
 PCM queue wraparound/overflow against a reference model, V2V JSON fields and
@@ -202,11 +237,20 @@ DSP stub to check timestamp expiry, partial/missing reference, Mic routing,
 direction changes, slot extraction, saturated mixing, write failure and cancel.
 These shims do not measure ESP-SR acoustic echo cancellation quality.
 
+`python3 scripts/test_ui.py` builds the UI harness with ASan/UBSan and renders
+the pages to `build/ui-preview/`. Open `v5-overview.png` for all nine page
+states, or the numbered PNGs for individual 480x480 views. This checks UI logic
+and layout on the host; hardware services are mocked. It requires the managed
+components installed by the firmware build. The additional LVGL page storage
+is allocated in PSRAM to preserve internal DMA memory.
+
 Hardware/service acceptance must still verify:
 
 - UAC enumeration, stereo PCM delivery and unplug/sleep/replug on macOS.
 - Mosaico board revision, PSRAM configuration, touch, and ES8311 playback.
 - Touchscreen Wi-Fi scanning, keyboard entry, NVS persistence and reboot reconnect.
+- Home battery readings/charging state, UTC+8 clock, brightness changes and
+  Return navigation on the physical display while PC/Travel audio runs.
 - WHIP ICE/media delivery and String UID `stringuid=12345` identity mapping into RTC/V2V.
 - V2V listening to UID 12345 and publishing English TTS into the same channel.
 - Voice entitlement and English synthesis using `male-qn-qingse`.

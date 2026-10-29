@@ -3,7 +3,7 @@ idf_component_register(
          "aec_processor.c" "board_audio.c" "pcm_timeline.c"
          "translation_protocol.c" "media.c" "usb_audio.c" "pcm_ring.c"
          "usb_console.c" "crash_trace.c" "display_transport.c"
-         "subtitles.c"
+         "subtitles.c" "ui_device.c"
          "usb_capture.c" "ui.c" "agora_auth.c" "agora_signaling.c" "webrtc.c"
     INCLUDE_DIRS "."
     REQUIRES esp-mosaico-bsp esp_webrtc esp_peer av_render media_lib_utils
