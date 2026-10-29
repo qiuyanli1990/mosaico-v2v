@@ -69,6 +69,38 @@ def main():
             str(ROOT / "tests/test_crash_trace.c"), "-o", crash_binary,
         ], check=True)
         subprocess.run([crash_binary], check=True)
+        session_shims = Path(directory) / "session"
+        for name in ["esp_err.h", "esp_log.h", "esp_random.h", "esp_timer.h",
+                     "esp_webrtc.h", "sdkconfig.h", "nvs.h", "freertos/FreeRTOS.h", "freertos/task.h"]:
+            header = session_shims / name
+            header.parent.mkdir(parents=True, exist_ok=True)
+            header.write_text(f'#include "{ROOT / "tests/session_platform.h"}"\n')
+        session_binary = str(Path(directory) / "test_session")
+        subprocess.run([
+            "cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-g",
+            "-fsanitize=address,undefined", "-I", str(session_shims), "-I", str(ROOT / "main"),
+            "-I", str(cjson), str(ROOT / "tests/test_session.c"),
+            str(ROOT / "main/translation_protocol.c"), cjson_object, "-o", session_binary,
+        ], check=True)
+        subprocess.run([session_binary], check=True)
+        usb_shims = Path(directory) / "usb"
+        usb_shims.mkdir()
+        # Reuse firmware channel counts, formats and sample rate with the real descriptor macros.
+        config = (ROOT / "sdkconfig").read_text().splitlines()
+        (usb_shims / "sdkconfig.h").write_text("\n".join(
+            line for line in config if line.startswith("CONFIG_UAC_") or
+            line.startswith("CONFIG_USB_DEVICE_UAC_AS_PART="))
+            .replace("CONFIG_", "#define CONFIG_").replace("=y", " 1").replace("=", " ") + "\n")
+        usb_binary = str(Path(directory) / "test_usb_descriptors")
+        subprocess.run([
+            "cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-g",
+            "-fsanitize=address,undefined", '-DCFG_TUSB_CONFIG_FILE="usb_config.h"',
+            "-I", str(usb_shims), "-I", str(ROOT / "tests"), "-I", str(ROOT / "main"),
+            "-I", str(ROOT / "managed_components/espressif__tinyusb/src"),
+            "-I", str(ROOT / "managed_components/espressif__usb_device_uac/tusb_uac"),
+            str(ROOT / "tests/test_usb_descriptors.c"), "-o", usb_binary,
+        ], check=True)
+        subprocess.run([usb_binary], check=True)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 #pragma once
 
+#define MOSAICO_USB_DEVICE_NAME "mosaico"
+
 enum {
     ITF_NUM_CDC = 0,
     ITF_NUM_CDC_DATA,

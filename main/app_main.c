@@ -73,6 +73,6 @@ void app_main(void)
     } else if (degraded) {
         app_set_status(APP_ERROR, "Wi-Fi is ready; check UART for a module error");
     } else {
-        app_set_status(APP_IDLE, "Connect your Mac or use the Mosaico microphone");
+        app_set_status(APP_IDLE, "Choose a mode to begin translating");
     }
 }

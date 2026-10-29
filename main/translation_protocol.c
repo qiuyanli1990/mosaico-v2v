@@ -55,7 +55,7 @@ static const translation_language_t languages[TRANSLATION_LANGUAGE_COUNT] = {
     {"es-ES", "Spanish", "Español", true},
     {"sw-KE", "Swahili", "Kiswahili", false},
     {"sv-SE", "Swedish", "Svenska", true},
-    {"tl-PH", "Tagalog", "Tagalog", false},
+    {"tl-PH", "Filipino (Tagalog)", "Tagalog", false},
     {"ta-IN", "Tamil", "தமிழ்", false},
     {"te-IN", "Telugu", "తెలుగు", false},
     {"th-TH", "Thai", "ไทย", true},
@@ -66,50 +66,80 @@ static const translation_language_t languages[TRANSLATION_LANGUAGE_COUNT] = {
     {"cy-GB", "Welsh", "Cymraeg", false},
 };
 
+/* Official IDs and the native/multilingual selections are documented in docs/tts-voices.md. */
+#define VOICE(id, name, languages) {"fm_02_" id, name, languages}
 static const translation_voice_t voices[] = {
-    {"male-qn-qingse", "Qingse (male)", "chinese english"},
+    VOICE("male-qn-qingse", "Qingse (male)", "zh"),
+    VOICE("Chinese (Mandarin)_Warm_Bestie", "Warm Bestie (female)", "zh"),
+    VOICE("Chinese (Mandarin)_Gentleman", "Gentleman (male)", "zh"),
+    VOICE("Chinese (Mandarin)_News_Anchor", "News Anchor", "zh"),
+    VOICE("Chinese (Mandarin)_Sweet_Lady", "Sweet Lady", "zh"),
+    VOICE("English_Graceful_Lady", "Graceful Lady (female)", "en"),
+    VOICE("English_Trustworth_Man", "Trustworthy Man", "en"),
+    VOICE("English_expressive_narrator", "Expressive Narrator", "en"),
+    VOICE("English_CalmWoman", "Calm Woman", "en"),
+    VOICE("Japanese_GracefulMaiden", "Graceful Maiden", "ja"),
+    VOICE("Japanese_GentleButler", "Gentle Butler (male)", "ja"),
+    VOICE("Japanese_CalmLady", "Calm Lady", "ja"),
+    VOICE("Korean_CalmLady", "Calm Lady", "ko"),
+    VOICE("Korean_CalmGentleman", "Calm Gentleman", "ko"),
+    VOICE("Korean_IntellectualMan", "Intellectual Man", "ko"),
+    VOICE("German_FriendlyMan", "Friendly Man", "de"),
+    VOICE("German_SweetLady", "Sweet Lady", "de"),
+    VOICE("French_Male_Speech_New", "Level-Headed Man", "fr"),
+    VOICE("French_Female_News Anchor", "Patient Presenter (female)", "fr"),
+    VOICE("Spanish_SereneWoman", "Serene Woman", "es"),
+    VOICE("Spanish_ThoughtfulMan", "Thoughtful Man", "es"),
+    VOICE("Spanish_Narrator", "Narrator", "es"),
+    VOICE("Portuguese_SereneWoman", "Serene Woman", "pt"),
+    VOICE("Portuguese_ReliableMan", "Reliable Man", "pt"),
+    VOICE("Russian_ReliableMan", "Reliable Man", "ru"),
+    VOICE("Russian_AmbitiousWoman", "Ambitious Woman", "ru"),
+    VOICE("Italian_Narrator", "Narrator", "it"),
+    VOICE("Italian_BraveHeroine", "Brave Heroine", "it"),
+    VOICE("Arabic_CalmWoman", "Calm Woman", "ar"),
+    VOICE("Arabic_FriendlyGuy", "Friendly Guy", "ar"),
+    VOICE("hindi_male_1_v2", "Trustworthy Advisor (male)", "hi"),
+    VOICE("hindi_female_2_v1", "Tranquil Woman", "hi"),
+    VOICE("Indonesian_CalmWoman", "Calm Woman", "id"),
+    VOICE("Indonesian_CaringMan", "Caring Man", "id"),
+    VOICE("Indonesian_GentleGirl", "Gentle Girl", "id"),
+    VOICE("Vietnamese_kindhearted_girl", "Kind-Hearted Girl", "vi"),
+    VOICE("Thai_female_1_sample1", "Confident Woman", "th"),
+    VOICE("Thai_male_1_sample8", "Serene Man", "th"),
+    VOICE("Thai_male_2_sample2", "Friendly Man", "th"),
+    VOICE("Dutch_kindhearted_girl", "Kind-Hearted Girl", "nl"),
+    VOICE("Dutch_bossy_leader", "Bossy Leader", "nl"),
+    VOICE("Turkish_CalmWoman", "Calm Woman", "tr"),
+    VOICE("Turkish_Trustworthyman", "Trustworthy Man", "tr"),
+    VOICE("Ukrainian_CalmWoman", "Calm Woman", "uk"),
+    VOICE("Ukrainian_WiseScholar", "Wise Scholar", "uk"),
+    VOICE("Polish_female_1_sample1", "Calm Woman", "pl"),
+    VOICE("Polish_male_1_sample4", "Male Narrator", "pl"),
+    VOICE("Romanian_female_2_sample1", "Gentle Woman", "ro"),
+    VOICE("Romanian_male_1_sample2", "Reliable Man", "ro"),
+    VOICE("Greek_female_1_sample1", "Gentle Lady", "el"),
+    VOICE("greek_male_1a_v1", "Thoughtful Mentor", "el"),
+    VOICE("czech_male_1_v1", "Assured Presenter", "cs"),
+    VOICE("czech_female_2_v2", "Elegant Lady", "cs"),
+    VOICE("finnish_male_3_v1", "Upbeat Man", "fi"),
+    VOICE("finnish_female_4_v1", "Assertive Woman", "fi"),
+    /* These supported languages have no native IDs in MiniMax's published list. */
+    VOICE("English_Graceful_Lady", "Graceful Lady (multilingual)", "af bg ca hr da he hu ms no sk sl sv"),
+    VOICE("English_Trustworth_Man", "Trustworthy Man (multilingual)", "af bg ca hr da he hu ms no sk sl sv"),
 };
-
-static const char *voice_languages_for(const char *language_code)
-{
-    if (!language_code || strlen(language_code) < 2) {
-        return "";
-    }
-    static const struct { const char *code; const char *aliases; } map[] = {
-        {"zh", "zh chinese cantonese"}, {"en", "en english"},
-        {"ja", "ja japanese"}, {"ko", "ko korean"},
-        {"es", "es spanish"}, {"pt", "pt portuguese"},
-        {"fr", "fr french"}, {"id", "id indonesian"},
-        {"de", "de german"}, {"ru", "ru russian"},
-        {"it", "it italian"}, {"ar", "ar arabic"},
-        {"tr", "tr turkish"}, {"uk", "uk ukrainian"},
-        {"nl", "nl dutch"}, {"vi", "vi vietnamese"},
-        {"th", "th thai"}, {"pl", "pl polish"},
-        {"ro", "ro romanian"}, {"el", "el greek"},
-        {"cs", "cs czech"}, {"fi", "fi finnish"},
-        {"hi", "hi hindi"},
-    };
-    for (size_t i = 0; i < sizeof(map) / sizeof(map[0]); ++i) {
-        if (strncmp(language_code, map[i].code, 2) == 0) return map[i].aliases;
-    }
-    return "";
-}
+#undef VOICE
 
 static bool voice_matches_language(const translation_voice_t *voice, const char *language_code)
 {
-    const char *aliases = voice_languages_for(language_code);
-    if (!*aliases) return false;
-    char token[24];
-    while (*aliases) {
-        while (*aliases == ' ') ++aliases;
-        size_t length = 0;
-        while (aliases[length] && aliases[length] != ' ') ++length;
-        if (length >= 3 && length < sizeof(token)) {
-            memcpy(token, aliases, length);
-            token[length] = '\0';
-            if (strstr(voice->language, token)) return true;
-        }
-        aliases += length;
+    if (!language_code || strlen(language_code) < 2) return false;
+    size_t code_length = strcspn(language_code, "-_");
+    const char *languages = voice->language;
+    while (*languages) {
+        size_t length = strcspn(languages, " ");
+        if (length == code_length && strncmp(languages, language_code, length) == 0) return true;
+        languages += length;
+        while (*languages == ' ') ++languages;
     }
     return false;
 }
@@ -132,6 +162,16 @@ const translation_voice_t *translation_voice_for_language(const char *language_c
         }
     }
     return NULL;
+}
+
+bool translation_format_voice_id(const char *id, char *out, size_t capacity)
+{
+    if (!id || !*id || !out || !capacity) return false;
+    const char *raw = strncmp(id, "fm_02_", 6) == 0 ? id + 6 : id;
+    if (!*raw || strncmp(raw, "fm_02_", 6) == 0 || strlen(raw) + 7 > capacity) return false;
+    memmove(out + 6, raw, strlen(raw) + 1);
+    memcpy(out, "fm_02_", 6);
+    return true;
 }
 
 const translation_language_t *translation_language_at(size_t index)
@@ -214,11 +254,12 @@ static bool numeric_uid(const char *uid)
 
 char *translation_join_json(const translation_request_t *request)
 {
+    char voice_id[TRANSLATION_VOICE_ID_SIZE];
     if (!request || !request->channel || !*request->channel ||
         strlen(request->channel) >= 64 || !request->source_language ||
         !request->target_language || translation_language_index(request->source_language) >= TRANSLATION_LANGUAGE_COUNT ||
         translation_language_index(request->target_language) >= TRANSLATION_LANGUAGE_COUNT ||
-        (request->tts_enabled && (!request->voice_id || !*request->voice_id)) ||
+        (request->tts_enabled && !translation_format_voice_id(request->voice_id, voice_id, sizeof(voice_id))) ||
         (request->tts_enabled && !translation_language_tts_supported(request->target_language)) ||
         !numeric_uid(request->device_uid) || !numeric_uid(request->agent_uid) ||
         strcmp(request->device_uid, request->agent_uid) == 0 || !request->idle_timeout) {
@@ -258,7 +299,7 @@ char *translation_join_json(const translation_request_t *request)
         cJSON_AddStringToObject(translation, "language", request->target_language) &&
         cJSON_AddBoolToObject(tts, "enable", request->tts_enabled) &&
         (!request->tts_enabled ||
-         (cJSON_AddStringToObject(tts, "voice_id", request->voice_id) &&
+         (cJSON_AddStringToObject(tts, "voice_id", voice_id) &&
           cJSON_AddNumberToObject(tts, "speed", request->tts_speed)));
     /* Certificate-disabled project: deliberately omit the RTC token field. */
     char *serialized = ok ? cJSON_PrintUnformatted(root) : NULL;

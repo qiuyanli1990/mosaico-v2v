@@ -130,15 +130,17 @@ esp_err_t v2v_join(const char *channel, const char *source_language,
                    const char *voice_id, char *agent_id, size_t capacity)
 {
     if (!channel || !source_language || !device_uid || !target_language ||
-        !voice_id || !agent_id || !capacity) {
+        !agent_id || !capacity) {
         return ESP_ERR_INVALID_ARG;
     }
+    bool tts_enabled = translation_language_tts_supported(target_language);
+    if (tts_enabled && (!voice_id || !*voice_id)) return ESP_ERR_INVALID_ARG;
     agent_id[0] = '\0';
     translation_request_t configuration = {
         .channel = channel, .device_uid = device_uid,
         .agent_uid = TRANSLATOR_AGENT_UID, .voice_id = voice_id, .tts_speed = 1.3f,
         .source_language = source_language, .target_language = target_language,
-        .tts_enabled = translation_language_tts_supported(target_language),
+        .tts_enabled = tts_enabled,
         .idle_timeout = TRANSLATOR_IDLE_TIMEOUT_SECONDS,
     };
     char *body = translation_join_json(&configuration);

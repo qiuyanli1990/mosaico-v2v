@@ -245,7 +245,7 @@ void media_set_enabled(media_source_t source, bool allow)
         return;
     }
     atomic_store(&enabled[source], allow);
-    /* PC mode returns the reverse translation to USB. Only the speaker-side
+    /* Live meetings return the reverse translation to USB. Only the speaker-side
      * translation is local DAC output; travel mode mixes both directions. */
     board_audio_set_output_enabled(source, allow &&
                                    (atomic_load(&portable_mode) ||

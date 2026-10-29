@@ -1,42 +1,54 @@
 # Mosaico USB Translator
 
-Standalone ESP32-S31 firmware with two simultaneous Agora V2V translation workers.
-The PC mode translates Mac playback and returns mic-direction TTS to the
-`mosaico-mic` USB endpoint. Travel mode translates both directions from the
-onboard microphone, plays TTS on the Mosaico speaker, and shows both transcripts.
+Standalone ESP32-S31 firmware with three Agora V2V translation modes.
 
-The v5 touchscreen starts at Home, then asks the user to choose a mode.
-The selected direction controls the speaker worker; the mic worker always uses
-the reverse direction. TTS uses `fm_02_` plus a MiniMax voice ID and a requested
-speed of 1.3. The dropdown currently contains the existing default voice pending
-the application's curated voice list.
+| Mode | Use | V2V rooms |
+| --- | --- | --- |
+| Media mode | Translate media playback from a USB-connected computer or phone, including browser videos and short clips | 1 |
+| Live meeting mode | A USB audio peripheral for two-way translation in a computer's live audio meeting | 2 |
+| Travel mode | Tap either language card to speak through the onboard microphone and hear the translation | 2, retaining the existing turn-selection flow |
+
+The v6 touchscreen starts at Home, then asks the user to choose a mode.
+Live meeting translates the meeting into the user's language and translates
+the user's speech back to the meeting. Media starts only the USB playback
+translation worker; it never opens the reverse microphone Agent or WebRTC
+connection. Travel keeps its existing audio routing and no longer displays
+subtitles. TTS uses `fm_02_` plus a MiniMax voice ID and a requested
+speed of 1.3. The target-language dropdown offers curated MiniMax voices: 55
+distinct official IDs, with native choices for 23 languages and explicit
+multilingual choices covering the other 12 TTS-enabled languages. See
+[TTS voices and language limits](docs/tts-voices.md) for the list and sources.
 
 ## Fixed demo configuration
 
 | Setting | Value |
 | --- | --- |
 | App ID | configured in `sdkconfig.local` |
-| Source / target | Speaker direction selectable from 60 V2V language codes; mic direction is reversed |
+| Source / target | Selectable from 60 V2V language codes; reverse direction is used only in Live meeting and Travel |
 | TTS | MiniMax voice ID prefixed with `fm_02_`, requested speed 1.3 |
-| Device RTC identifiers | Speaker `12345`; mic `12346` |
+| Device RTC identifiers | USB playback `12345`; reverse microphone `12346` (unused in Media) |
 | V2V Agent RTC UID | String UID `88888` |
-| Channels | Unique `mosaico_..._speaker` and `mosaico_..._mic` for each Start |
+| Channels | Unique per Start; one in Media, two in Live meeting/Travel |
 | V2V RTC Token | omitted, certificate-disabled project |
 | Media | duplex WHIP/WebRTC, Opus, 48 kHz mono; onboard mic uses ESP-SR software-reference AEC |
-| USB | UAC2, 48 kHz / 16-bit stereo speaker output and mono microphone input |
+| USB | UAC2, 48 kHz / 16-bit stereo output and mono input, both named `mosaico` |
 
 No channel name or UID needs to be entered by the demonstrator.
 
-## v5 touchscreen
+## v6 touchscreen
 
 ```text
-Home -> Choose mode -> PC setup     -> PC translation
-                    -> Travel setup -> Travel translation
+Home -> Choose mode -> Media setup        -> One-way media translation
+                    -> Live meeting setup -> Two-way meeting translation
+                    -> Travel setup       -> Tap-to-speak translation
 
 Any page -> Wi-Fi -> Password (secured networks only)
 ```
 
 Home shows the date and time, battery level, Wi-Fi status and screen brightness.
+The main action is a green circle at center-left, with a smaller yellow battery
+circle to its right and a brightness bar along the bottom. Wi-Fi status and
+settings are accessed from the upper-left button.
 The clock uses Beijing time (UTC+8) after network time synchronization; before
 that it shows `--:--`. The battery card reads the board's BQ27220 gauge in a
 background task. An absent or unreadable gauge shows `--%` instead of an
@@ -49,13 +61,29 @@ changing networks can stop it through the existing connection-loss handling.
 Returning from translation stops audio immediately, then allows setup changes
 after session cleanup completes.
 
-PC and Travel setup contain language and voice selection only. The separate
-translation page shows two colored direction cards with subtitles and input
-meters, plus volume and brightness controls. PC runs both directions together;
-Travel retains tap-to-speak and tap-again-to-pause direction selection.
+Each mode's setup contains language and voice selection only. Live meeting
+asks for the meeting language and your language; its translation cards show
+**Meeting to you** and **You to meeting**, with fixed **Computer speaker: Choose mosaico**
+and **Computer mic: Choose mosaico** instructions. Media asks for the media language
+and translation language; its translation page has one wide direction card with
+the instruction **Plug Mosaico into your Computer and select mosaico as the speaker,
+or connect it to your phone.** These instructions remain visible during translation.
+Travel shows two language cards with input meters and no subtitle text or
+subtitle placeholder. It retains tap-to-speak and tap-again-to-pause selection.
+All three translation pages provide volume and brightness controls.
+Translation cards use full English language names in every mode. Live meeting
+and Travel stack the source and target names with a downward arrow; Media uses
+one horizontal direction. Font sizes adapt to the available space, including
+long names such as Filipino (Tagalog), without shortening the names.
 Brightness is shared between Home and translation, ranges from 10% to 100%,
 and is applied when the slider is released. It starts at 80% after a reboot.
 All pages use the same cream, mint and pink background with rounded cards.
+
+USB product, audio control/streaming interfaces, terminals and feature units all
+use the name `mosaico`. USB audio endpoints, channel formats and the CDC console
+are unchanged. The device revision is now `0x0102`; reconnect after flashing so the host reads
+the descriptors again. Actual name presentation depends on the host's USB audio
+driver and cached device metadata and still needs verification on the Computer.
 
 ## Build
 
@@ -144,40 +172,43 @@ for the checkpoint/stage values and reproduction checks.
 
 ## Demonstration
 
-1. Power on Mosaico to open Home. For PC mode, connect its **USB OTG** connector
-   to the Mac using a data cable.
+1. Power on Mosaico to open Home. For Live meeting or Media, connect its
+   **USB OTG** connector to a computer or phone using a data cable.
 2. Tap **Wi-Fi** at the upper left, tap **Scan**, select a network, enter its
    password and tap **Connect**. Open networks connect without a password.
    The page reports connection or scan errors; tap a network again to retry.
    Saved credentials reconnect on subsequent boots. Tap **Return** to go Home.
 3. Wait for **Wi-Fi on**. The Home clock updates after time synchronization.
-   Tap **Let's translate** and choose **PC mode** or **Travel mode**.
-4. In PC mode, select **Mosaico** as both the speaker output and microphone
-   input in the Mac application. Audio MIDI Setup should report 48,000 Hz,
-   stereo output and mono input, 16-bit.
-5. Select source and target languages and a voice. Tap **Start PC translation**
-   or **Start travel mode** to enter the translation page. A target without TTS
-   support automatically uses subtitle-only mode.
-6. PC translates Mac playback to the device speaker and the AEC-processed
-   onboard microphone to the Mac microphone input. In Travel, tap a direction
-   card to speak; tap it again to pause input, or tap the other card to switch.
-   Subtitles and meters are displayed in the corresponding cards.
-7. Adjust TTS speaker loudness and screen brightness on the translation page.
-   In PC mode, host mute suppresses Mac translation input. Host UAC volume is
-   separate from TTS volume; use 100% Mac volume for predictable input.
+   Tap **Let's translate** and choose a mode.
+4. For Live meeting, select **Mosaico** as the meeting application's audio
+   device for both incoming and outgoing speech. For Media, route the computer's
+   or phone's playback to **Mosaico**, then play a video or short clip.
+   On macOS, Audio MIDI Setup should report 48,000 Hz, stereo output and mono
+   input, 16-bit.
+5. Select the two languages and a voice, then tap **Start live meeting**,
+   **Start travel mode** or **Start media translation** to enter translation.
+6. Live meeting translates the meeting to you and your voice back to the
+   meeting simultaneously. Media translates only the incoming media audio and
+   plays the result on Mosaico. In Travel, tap a direction card to speak; tap
+   it again to pause input, or tap the other card to switch. Travel uses audio
+   and meters without showing transcripts.
+7. Adjust translation volume and screen brightness on the translation page.
+   In Live meeting and Media, host mute suppresses the USB translation input.
+   Host UAC volume is separate from TTS volume; use 100% host volume for
+   predictable input.
 8. Tap **Pause** to stop and clean up the session, then **Resume** to start
    again, or tap **Return** to stop and go back to setup. New sessions use new
    channels with the same fixed UIDs; wait for cleanup before changing mode.
 
 Translation requires Wi-Fi internet access. This version has no desktop
 companion or audio gateway. With USB connected, system sounds routed to the
-`mosaico` output become translation input; without USB, the onboard microphone
-provides the input.
+`Mosaico` output become translation input in Live meeting and Media. Travel
+uses the onboard microphone and does not require a USB audio host.
 
 ## Data and session flow
 
 ```text
-Mac USB PCM or AEC-processed onboard microphone -> mono esp_capture source -> Opus
+USB host PCM or AEC-processed onboard microphone -> mono esp_capture source -> Opus
  -> Agora duplex WHIP -> RTC channel -> V2V Agent
  -> downlink Opus -> decoder -> gated renderer -> ES8311 speaker
 Device HTTPS -> V2V Join / Query / Leave (Basic authentication)
@@ -192,8 +223,11 @@ it never closes/reopens the ADC or hands hardware ownership to an encoder.
 Both travel TTS directions enter bounded queues and one task mixes them into the
 DAC. Completed TX DMA PCM, including silence, is timestamped and matched to Mic
 DMA on the same monotonic clock for software AEC. ESP-SR processes complete 16 kHz
-frames and returns 48 kHz PCM without waiting for a reference FIFO. PC mode sends
+frames and returns 48 kHz PCM without waiting for a reference FIFO. Live meeting sends
 the reverse translated TTS to USB microphone and only its other TTS to the DAC.
+Media opens only the USB-input translation worker and keeps reverse USB
+microphone forwarding disabled. The continuous hardware Mic/AEC worker remains
+running independently of whether a mode sends its samples.
 The reference uses the digital playback samples; analog/acoustic delay still
 requires hardware validation. See the [travel audio repair and checks](docs/diagnostics/travel-audio-20261028/repair.md).
 
@@ -206,7 +240,9 @@ The session task owns cloud requests and WebRTC resources. Stop gates incoming
 and outgoing audio before any network cleanup. WebRTC is closed before media
 handles are freed. The pending Agent ID is committed to NVS and retried after
 reboot/network recovery. New sessions do not start while known Agent cleanup is
-pending. A response lost after cloud creation cannot always be reconciled; the
+pending. Media checks, queries and monitors only its one active worker, while
+cleanup still checks all persisted Agent IDs, including both directions left
+by an earlier Live meeting/Travel session. A response lost after cloud creation cannot always be reconciled; the
 Agent's configured 300-second idle timeout is the fallback.
 
 Connection loss stops the session. Reconnect and press Start for a fresh one;
@@ -216,7 +252,7 @@ Time synchronization is required before HTTPS/WHIP.
 
 ## Verification and remaining hardware checks
 
-Verified on macOS; v5 UI rebuilt on 2026-10-29:
+Verified on macOS; v6 rebuilt on 2026-10-29:
 
 - The pinned ESP-IDF toolchain built and linked the ESP32-S31 application,
   bootloader and partition table successfully.
@@ -225,8 +261,8 @@ Verified on macOS; v5 UI rebuilt on 2026-10-29:
 - Host tests passed with AddressSanitizer and UndefinedBehaviorSanitizer;
   Python script compilation and shell syntax checks passed.
 - The no-media WHIP signaling/authentication probe passed, as detailed below.
-- The v5 UI host test passes using the actual LVGL renderer, including navigation,
-  dropdown dismissal, session cleanup gating, PC/Travel controls, secure/open
+- The v6 UI host test passes using the actual LVGL renderer, including three-mode navigation,
+  dropdown dismissal, session cleanup gating, Live meeting/Travel/Media controls, secure/open
   Wi-Fi, password clearing, brightness synchronization and volume forwarding.
 
 The host test uses AddressSanitizer and UndefinedBehaviorSanitizer. It exercises
@@ -236,13 +272,23 @@ It also runs the actual board audio workers with DMA/RTOS shims and an identity
 DSP stub to check timestamp expiry, partial/missing reference, Mic routing,
 direction changes, slot extraction, saturated mixing, write failure and cancel.
 These shims do not measure ESP-SR acoustic echo cancellation quality.
+The actual session loop is also exercised with network/RTC/NVS shims. Tests
+check single-room Media creation, readiness without a reverse connection,
+disabled reverse uplink, per-worker queries, two-way Live meeting/Travel,
+mode switching, startup cancellation, partial failures, persisted cleanup,
+network loss and repeated query failures.
+Voice tests cover target-language catalogs, selected voices in both translation
+directions, exactly one provider prefix and unsupported targets without a voice
+ID. USB descriptor tests call the actual callbacks at both speeds, checking all
+speaker/mic names while comparing the audio and CDC topology with the original.
 
 `python3 scripts/test_ui.py` builds the UI harness with ASan/UBSan and renders
-the pages to `build/ui-preview/`. Open `v5-overview.png` for all nine page
-states, or the numbered PNGs for individual 480x480 views. This checks UI logic
+the pages to `build/ui-preview-v6/`. Open `v6-overview.png` for all rendered page
+states, including long-language-name layouts, or the numbered PNGs for individual 480x480 views. This checks UI logic
 and layout on the host; hardware services are mocked. It requires the managed
 components installed by the firmware build. The additional LVGL page storage
-is allocated in PSRAM to preserve internal DMA memory.
+is allocated in PSRAM to preserve internal DMA memory; v6 adds a third 64 KiB
+pool for the extra mode page and menu/list headroom.
 
 Hardware/service acceptance must still verify:
 
@@ -250,13 +296,17 @@ Hardware/service acceptance must still verify:
 - Mosaico board revision, PSRAM configuration, touch, and ES8311 playback.
 - Touchscreen Wi-Fi scanning, keyboard entry, NVS persistence and reboot reconnect.
 - Home battery readings/charging state, UTC+8 clock, brightness changes and
-  Return navigation on the physical display while PC/Travel audio runs.
+  Return navigation on the physical display while any mode's audio runs.
+- Media creates exactly one Agent and one WebRTC connection for computer/phone
+  playback; the connected host receives no reverse translated audio.
+- Live meeting translates both meeting directions; Travel retains turn selection
+  and does not show transcript text.
 - WHIP ICE/media delivery and String UID `stringuid=12345` identity mapping into RTC/V2V.
 - V2V listening to UID 12345 and publishing English TTS into the same channel.
 - Voice entitlement and English synthesis using `male-qn-qingse`.
 - Start/Stop, reboot cleanup, lost network and lost USB, and 30-minute latency drift.
 
-Useful UART markers include `Mounted as Mosaico`, `New channel=`,
+Useful UART markers include `Mounted as mosaico`, `New channel=`,
 `/join HTTP 200`, `Duplex WebRTC connected`, and `/leave HTTP 200`.
 If WebRTC connects but no TTS arrives, verify Agent state and channel/UID identity
 before changing the local speaker path.
@@ -264,10 +314,22 @@ before changing the local speaker path.
 ## Languages and subtitles
 
 The V2V request selects DataStream and disables RTM. The source and target lists
-contain 60 language codes; 35 have the provided TTS voice entitlement. For
-targets without TTS support, the request sends `tts.enable=false` and the device
-displays received Agent transcript text as subtitles. Some TTS-supported
-languages still require a voice entitlement from the TTS Worker.
+contain 60 language codes; 35 retain TTS support on the existing provider path. For
+targets without TTS support, the request sends `tts.enable=false`. The UI shows
+fixed connection instructions in Live meeting and Media, and no subtitles in any
+mode. Spoken translations require TTS support. Voice
+availability still depends on the configured TTS Worker. Voice IDs receive
+exactly one `fm_02_` prefix. The selected voice applies to the forward direction;
+the reverse direction automatically uses a voice matching its target language.
+
+Singapore is covered through English, Chinese and Malay. Indonesian, Vietnamese
+and Thai have native voice choices; Malay uses explicitly labelled multilingual
+choices. Filipino has no spoken output on the current speech-02 path because
+MiniMax excludes it from that model series; returned text is not shown in the UI.
+Burmese is absent from the published
+MiniMax TTS list and the current V2V language list. See
+[the catalog and compatibility notes](docs/tts-voices.md) before expanding either
+language's spoken support.
 
 ## Service probe evidence
 

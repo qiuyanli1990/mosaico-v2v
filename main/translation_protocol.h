@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #define TRANSLATION_LANGUAGE_COUNT 60U
+#define TRANSLATION_VOICE_ID_SIZE 64U
 
 typedef struct {
     const char *code;
@@ -36,6 +37,8 @@ bool translation_language_tts_supported(const char *code);
 size_t translation_voice_count_for_language(const char *language_code);
 const translation_voice_t *translation_voice_for_language(const char *language_code,
                                                           size_t option_index);
+/* Accept a raw MiniMax ID or an already-prefixed V2V ID. */
+bool translation_format_voice_id(const char *id, char *out, size_t capacity);
 
 /* Returned JSON belongs to the caller and must be freed with cJSON_free(). */
 char *translation_join_json(const translation_request_t *request);

@@ -25,7 +25,7 @@ static tusb_desc_device_t const device_descriptor = {
     .bMaxPacketSize0 = CFG_TUD_ENDPOINT0_SIZE,
     .idVendor = DEVICE_VID,
     .idProduct = DEVICE_PID,
-    .bcdDevice = 0x0100,
+    .bcdDevice = 0x0102,
     .iManufacturer = 1,
     .iProduct = 2,
     .iSerialNumber = 3,
@@ -55,7 +55,41 @@ static uint8_t const full_speed_configuration[] = {
     TUD_AUDIO_DESCRIPTOR(ITF_NUM_AUDIO_CONTROL, 4, AUDIO_OUT_EP, AUDIO_IN_EP, AUDIO_FB_EP),
 };
 
+static uint8_t named_configuration[CONFIG_TOTAL_LEN];
 static uint8_t other_speed_configuration[CONFIG_TOTAL_LEN];
+
+static void copy_named_configuration(uint8_t *out, const uint8_t *source, uint8_t type)
+{
+    memcpy(out, source, CONFIG_TOTAL_LEN);
+    out[1] = type;
+    bool audio_control = false;
+    /* Name the UAC entities too: hosts can use iTerminal/iFeature for endpoint names. */
+    for (size_t offset = 0; offset + 2 <= CONFIG_TOTAL_LEN;) {
+        uint8_t *descriptor = out + offset;
+        size_t length = descriptor[0];
+        if (length < 2 || offset + length > CONFIG_TOTAL_LEN) break;
+        if (descriptor[1] == TUSB_DESC_INTERFACE && length >= 9) {
+            audio_control = descriptor[5] == TUSB_CLASS_AUDIO && descriptor[6] == AUDIO_SUBCLASS_CONTROL;
+        } else if (audio_control && descriptor[1] == TUSB_DESC_CS_INTERFACE && length >= 4 &&
+                   (descriptor[2] == AUDIO_CS_AC_INTERFACE_INPUT_TERMINAL ||
+                    descriptor[2] == AUDIO_CS_AC_INTERFACE_OUTPUT_TERMINAL ||
+                    descriptor[2] == AUDIO_CS_AC_INTERFACE_FEATURE_UNIT)) {
+            switch (descriptor[3]) {
+            case UAC2_ENTITY_SPK_INPUT_TERMINAL:
+            case UAC2_ENTITY_SPK_FEATURE_UNIT:
+            case UAC2_ENTITY_SPK_OUTPUT_TERMINAL:
+                descriptor[length - 1] = 5;
+                break;
+            case UAC2_ENTITY_MIC_INPUT_TERMINAL:
+            case UAC2_ENTITY_MIC_FEATURE_TERMINAL:
+            case UAC2_ENTITY_MIC_OUTPUT_TERMINAL:
+                descriptor[length - 1] = 6;
+                break;
+            }
+        }
+        offset += length;
+    }
+}
 
 uint8_t const *tud_descriptor_device_cb(void)
 {
@@ -70,7 +104,10 @@ uint8_t const *tud_descriptor_device_qualifier_cb(void)
 uint8_t const *tud_descriptor_configuration_cb(uint8_t index)
 {
     (void)index;
-    return tud_speed_get() == TUSB_SPEED_HIGH ? high_speed_configuration : full_speed_configuration;
+    const uint8_t *configuration = tud_speed_get() == TUSB_SPEED_HIGH
+        ? high_speed_configuration : full_speed_configuration;
+    copy_named_configuration(named_configuration, configuration, TUSB_DESC_CONFIGURATION);
+    return named_configuration;
 }
 
 uint8_t const *tud_descriptor_other_speed_configuration_cb(uint8_t index)
@@ -78,8 +115,7 @@ uint8_t const *tud_descriptor_other_speed_configuration_cb(uint8_t index)
     (void)index;
     const uint8_t *configuration = tud_speed_get() == TUSB_SPEED_HIGH
         ? full_speed_configuration : high_speed_configuration;
-    memcpy(other_speed_configuration, configuration, sizeof(other_speed_configuration));
-    other_speed_configuration[1] = TUSB_DESC_OTHER_SPEED_CONFIG;
+    copy_named_configuration(other_speed_configuration, configuration, TUSB_DESC_OTHER_SPEED_CONFIG);
     return other_speed_configuration;
 }
 
@@ -88,12 +124,12 @@ uint16_t const *tud_descriptor_string_cb(uint8_t index, uint16_t langid)
     (void)langid;
     static char const *const strings[] = {
         "",
-        "Mosaico",
-        "mosaico-speaker + mosaico-mic",
+        MOSAICO_USB_DEVICE_NAME,
+        MOSAICO_USB_DEVICE_NAME,
         "12345678",
-        "Audio Control",
-        "mosaico-speaker",
-        "mosaico-mic",
+        MOSAICO_USB_DEVICE_NAME,
+        MOSAICO_USB_DEVICE_NAME,
+        MOSAICO_USB_DEVICE_NAME,
         "Serial Console",
     };
     static uint16_t descriptor[32];

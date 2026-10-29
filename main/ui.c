@@ -1,5 +1,4 @@
 #include "ui.h"
-#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -16,6 +15,7 @@
 #include "translation_protocol.h"
 #include "ui_device.h"
 #include "usb_audio.h"
+#include "usb_descriptors.h"
 
 #define CREAM 0xFFF9EF
 #define INK 0x394E46
@@ -24,11 +24,15 @@
 #define MINT 0xDEEDDB
 #define PEACH 0xF7DDCF
 #define PINK 0xF3DCE0
+#define CREAM_PINK 0xF0CBD3
+#define ROSE 0xC98D9A
+#define BUTTER 0xF4D78D
+#define PALE_YELLOW 0xF7E8BE
 #define WHITE 0xFFFFFF
 #define LINE 0xE8E6DA
 
 typedef enum {
-    PAGE_HOME, PAGE_MODES, PAGE_PC_SETUP, PAGE_TRAVEL_SETUP,
+    PAGE_HOME, PAGE_MODES, PAGE_MEETING_SETUP, PAGE_TRAVEL_SETUP, PAGE_MEDIA_SETUP,
     PAGE_TRANSLATE, PAGE_WIFI, PAGE_PASSWORD, PAGE_COUNT,
 } page_id_t;
 
@@ -44,7 +48,7 @@ typedef struct {
 typedef struct {
     lv_obj_t *root;
     lv_obj_t *flow;
-    lv_obj_t *subtitle;
+    lv_obj_t *hint;
     lv_obj_t *state;
     lv_obj_t *meter;
     unsigned background;
@@ -55,10 +59,13 @@ static lv_obj_t *wifi_captions[PAGE_COUNT];
 static lv_obj_t *return_buttons[PAGE_COUNT];
 static page_id_t current_page = PAGE_HOME;
 static page_id_t wifi_origin = PAGE_HOME;
-static setup_t setups[2];
+static const page_id_t setup_pages[SESSION_MODE_COUNT] = {
+    PAGE_MEETING_SETUP, PAGE_TRAVEL_SETUP, PAGE_MEDIA_SETUP,
+};
+static setup_t setups[SESSION_MODE_COUNT];
 static direction_t directions[2];
-static lv_obj_t *mode_buttons[2], *mode_status;
-static lv_obj_t *home_clock, *home_date, *home_battery, *home_battery_note, *home_network;
+static lv_obj_t *mode_buttons[SESSION_MODE_COUNT], *mode_status;
+static lv_obj_t *home_clock, *home_date, *home_battery, *home_battery_note;
 static lv_obj_t *translation_title, *translation_status, *translation_action, *translation_action_text;
 static lv_obj_t *volume_slider, *volume_caption;
 static lv_obj_t *brightness_sliders[2], *brightness_captions[2];
@@ -66,7 +73,7 @@ static unsigned brightness = 80, applied_brightness = 80;
 static lv_obj_t *wifi_status, *scan_button, *scan_caption, *ap_list;
 static lv_obj_t *selected_label, *password_status, *password_input;
 static network_ap_t displayed_aps[NETWORK_MAX_APS], selected_ap;
-static uint32_t displayed_generation, displayed_subtitles = UINT32_MAX;
+static uint32_t displayed_generation;
 static char language_options[TRANSLATION_LANGUAGE_COUNT * 32];
 
 static void refresh(lv_timer_t *timer);
@@ -165,11 +172,12 @@ static lv_obj_t *create_page(page_id_t id)
 static void show_page(page_id_t id)
 {
     /* Dropdown lists live on the screen, outside their page container. */
-    if (id != current_page && (current_page == PAGE_PC_SETUP || current_page == PAGE_TRAVEL_SETUP)) {
-        setup_t *setup = &setups[current_page == PAGE_TRAVEL_SETUP];
-        lv_dropdown_close(setup->source);
-        lv_dropdown_close(setup->target);
-        lv_dropdown_close(setup->voice);
+    for (unsigned i = 0; i < SESSION_MODE_COUNT; ++i) {
+        if (id != current_page && current_page == setup_pages[i]) {
+            lv_dropdown_close(setups[i].source);
+            lv_dropdown_close(setups[i].target);
+            lv_dropdown_close(setups[i].voice);
+        }
     }
     if (current_page == PAGE_PASSWORD && id != PAGE_PASSWORD) lv_textarea_set_text(password_input, "");
     for (unsigned i = 0; i < PAGE_COUNT; ++i) {
@@ -188,7 +196,7 @@ static void header(page_id_t id)
     lv_obj_t *brand = text(pages[id], "mosaico", 188, 32, 108, LV_FONT_DEFAULT, MUTED);
     lv_obj_set_style_text_align(brand, LV_TEXT_ALIGN_CENTER, 0);
     if (id == PAGE_HOME) {
-        lv_obj_t *version = text(pages[id], "v5", 360, 33, 80, LV_FONT_DEFAULT, GREEN);
+        lv_obj_t *version = text(pages[id], "v6", 360, 33, 80, LV_FONT_DEFAULT, GREEN);
         lv_obj_set_style_text_align(version, LV_TEXT_ALIGN_RIGHT, 0);
     } else {
         return_buttons[id] = button(pages[id], LV_SYMBOL_LEFT " Return", 346, 24, 100, 36, WHITE, INK);
@@ -217,15 +225,16 @@ static void go_back(lv_event_t *event)
     case PAGE_MODES:
         show_page(PAGE_HOME);
         break;
-    case PAGE_PC_SETUP:
+    case PAGE_MEETING_SETUP:
     case PAGE_TRAVEL_SETUP:
+    case PAGE_MEDIA_SETUP:
         show_page(PAGE_MODES);
         break;
     case PAGE_TRANSLATE:
         /* Gate audio immediately; the session task retains ownership of all
          * asynchronous WebRTC/Agent cleanup before another start is allowed. */
         session_request(false);
-        show_page(session_get_mode() == SESSION_MODE_PORTABLE ? PAGE_TRAVEL_SETUP : PAGE_PC_SETUP);
+        show_page(setup_pages[session_get_mode()]);
         break;
     case PAGE_PASSWORD:
         show_page(PAGE_WIFI);
@@ -270,7 +279,7 @@ static void build_language_options(void)
 
 static setup_t *active_setup(void)
 {
-    return &setups[session_get_mode() == SESSION_MODE_PORTABLE ? 1 : 0];
+    return &setups[session_get_mode()];
 }
 
 static void select_voice(setup_t *setup)
@@ -329,21 +338,35 @@ static void choose_mode(lv_event_t *event)
     }
     session_set_languages(source, target);
     select_voice(setup);
-    show_page(mode == SESSION_MODE_PORTABLE ? PAGE_TRAVEL_SETUP : PAGE_PC_SETUP);
+    show_page(setup_pages[mode]);
     refresh(NULL);
 }
 
-static void abbreviation(const translation_language_t *language, char code[3])
+static void layout_direction_languages(direction_t *direction, const translation_language_t *source,
+                                      const translation_language_t *target, bool media, bool portable)
 {
-    if (!language || !language->code || strlen(language->code) < 2) {
-        strcpy(code, "??");
-    } else if (strncmp(language->code, "zh", 2) == 0) {
-        strcpy(code, "cn");
-    } else {
-        code[0] = (char)tolower((unsigned char)language->code[0]);
-        code[1] = (char)tolower((unsigned char)language->code[1]);
-        code[2] = '\0';
+    lv_label_set_text_fmt(direction->flow, media ? "%s  " LV_SYMBOL_RIGHT "  %s" :
+                          "%s\n" LV_SYMBOL_DOWN "\n%s",
+                          source ? source->english_name : "Unknown language",
+                          target ? target->english_name : "Unknown language");
+    int width = media ? 392 : 172;
+    int height = portable ? 104 : media ? 34 : 72;
+    int top = portable ? 22 : 16;
+    const lv_font_t *fonts[] = {&lv_font_montserrat_28, &lv_font_montserrat_20, LV_FONT_DEFAULT};
+    const lv_font_t *font = LV_FONT_DEFAULT;
+    lv_point_t size;
+    for (unsigned i = !media && !portable ? 1 : 0; i < sizeof(fonts) / sizeof(fonts[0]); ++i) {
+        font = fonts[i];
+        lv_text_get_size(&size, lv_label_get_text(direction->flow), font, 0, 0,
+                         LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+        if (size.x <= width && size.y <= height) break;
     }
+    lv_obj_set_style_text_font(direction->flow, font, 0);
+    lv_obj_set_style_text_letter_space(direction->flow, 0, 0);
+    lv_obj_set_style_text_line_space(direction->flow, 0, 0);
+    lv_obj_set_style_text_align(direction->flow, media ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_size(direction->flow, width, LV_SIZE_CONTENT);
+    lv_obj_set_pos(direction->flow, 16, top + (size.y < height ? (height - size.y) / 2 : 0));
 }
 
 static void configure_directions(void)
@@ -351,13 +374,34 @@ static void configure_directions(void)
     setup_t *setup = active_setup();
     const translation_language_t *source = translation_language_at(lv_dropdown_get_selected(setup->source));
     const translation_language_t *target = translation_language_at(lv_dropdown_get_selected(setup->target));
-    char a[3], b[3];
-    abbreviation(source, a);
-    abbreviation(target, b);
-    lv_label_set_text_fmt(directions[0].flow, "%s  >  %s", a, b);
-    lv_label_set_text_fmt(directions[1].flow, "%s  >  %s", b, a);
-    set_text(translation_title, session_get_mode() == SESSION_MODE_PORTABLE ? "Travel together" : "PC translation");
-    displayed_subtitles = UINT32_MAX;
+    session_mode_t mode = session_get_mode();
+    bool portable = mode == SESSION_MODE_PORTABLE;
+    bool media = mode == SESSION_MODE_MEDIA;
+    set_text(translation_title, portable ? "Travel together" : media ? "Media translation" : "Live meeting");
+    for (unsigned i = 0; i < 2; ++i) {
+        direction_t *direction = &directions[i];
+        if (media && i) lv_obj_add_flag(direction->root, LV_OBJ_FLAG_HIDDEN);
+        else lv_obj_remove_flag(direction->root, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_pos(direction->root, 28 + (int)i * 220, 153);
+        lv_obj_set_width(direction->root, media && !i ? 424 : 204);
+        layout_direction_languages(direction, i ? target : source, i ? source : target, media, portable);
+        lv_obj_set_width(direction->hint, media ? 392 : 172);
+        lv_obj_set_y(direction->hint, media ? 61 : 99);
+        lv_obj_set_height(direction->hint, media ? 63 : 34);
+        lv_obj_set_width(direction->state, media ? 392 : 172);
+        lv_obj_set_width(direction->meter, media ? 392 : 172);
+        if (portable) {
+            set_text(direction->hint, "");
+            lv_obj_add_flag(direction->hint, LV_OBJ_FLAG_HIDDEN);
+        } else {
+            set_text(direction->hint, media ?
+                     "Plug Mosaico into your Computer and select " MOSAICO_USB_DEVICE_NAME
+                     " as the speaker, or connect it to your phone." :
+                     i ? "Computer mic:\nChoose " MOSAICO_USB_DEVICE_NAME :
+                         "Computer speaker:\nChoose " MOSAICO_USB_DEVICE_NAME);
+            lv_obj_remove_flag(direction->hint, LV_OBJ_FLAG_HIDDEN);
+        }
+    }
 }
 
 static void begin_translation(lv_event_t *event)
@@ -451,28 +495,37 @@ static void brightness_changed(lv_event_t *event)
 static void create_home(void)
 {
     lv_obj_t *page = pages[PAGE_HOME];
-    text(page, "Hello, sunshine!", 36, 92, 360, &lv_font_montserrat_28, INK);
+    text(page, "Hello, Sunshine!", 36, 92, 360, &lv_font_montserrat_28, INK);
     home_date = text(page, "Your day, a little brighter.", 38, 135, 310, LV_FONT_DEFAULT, MUTED);
     home_clock = text(page, "--:--", 36, 169, 270, &lv_font_montserrat_40, GREEN);
-    text(page, "BEIJING TIME / UTC+8", 40, 221, 300, LV_FONT_DEFAULT, MUTED);
+    text(page, "Beijing Time / UTC+8", 40, 221, 300, LV_FONT_DEFAULT, MUTED);
     bunny(page, 334, 143);
     sparkle(page, 309, 191, 0xD6AF64);
-    lv_obj_t *battery = shape(page, 32, 262, 198, 68, WHITE, 20);
-    home_battery = text(battery, LV_SYMBOL_BATTERY_FULL "  --%", 16, 10, 170, &lv_font_montserrat_20, INK);
-    home_battery_note = text(battery, "Checking battery", 16, 39, 174, LV_FONT_DEFAULT, MUTED);
-    lv_obj_t *network = button(page, "", 244, 262, 204, 68, MINT, INK);
-    text(network, "A little connection", 16, 11, 178, LV_FONT_DEFAULT, GREEN);
-    home_network = text(network, "Set up Wi-Fi", 16, 38, 176, &lv_font_source_han_sans_sc_16_cjk, INK);
-    lv_label_set_long_mode(home_network, LV_LABEL_LONG_MODE_DOTS);
-    lv_obj_add_event_cb(network, open_wifi, LV_EVENT_CLICKED, NULL);
-    lv_obj_t *light = shape(page, 32, 345, 416, 54, WHITE, 20);
-    brightness_captions[0] = text(light, "", 16, 18, 116, LV_FONT_DEFAULT, INK);
-    brightness_sliders[0] = slider(light, 154, 26, 230, brightness, 0xD6A271);
+    lv_obj_t *start = button(page, "Let's\ntranslate", 76, 246, 160, 160, GREEN, WHITE);
+    lv_obj_set_style_radius(start, LV_RADIUS_CIRCLE, 0);
+    lv_obj_add_flag(start, LV_OBJ_FLAG_ADV_HITTEST);
+    lv_obj_t *caption = lv_obj_get_child(start, 0);
+    lv_obj_set_align(caption, LV_ALIGN_TOP_LEFT);
+    lv_obj_set_pos(caption, 12, 43);
+    lv_obj_set_width(caption, 136);
+    lv_obj_set_style_text_align(caption, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_t *arrow = text(start, LV_SYMBOL_RIGHT, 60, 108, 40, &lv_font_montserrat_20, WHITE);
+    lv_obj_set_style_text_align(arrow, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_add_event_cb(start, open_modes, LV_EVENT_CLICKED, NULL);
+
+    lv_obj_t *battery = shape(page, 288, 266, 128, 128, BUTTER, LV_RADIUS_CIRCLE);
+    home_battery = text(battery, LV_SYMBOL_BATTERY_FULL "  --%", 8, 32, 112, &lv_font_montserrat_20, INK);
+    lv_obj_set_style_text_align(home_battery, LV_TEXT_ALIGN_CENTER, 0);
+    home_battery_note = text(battery, "Checking battery", 12, 65, 104, LV_FONT_DEFAULT, INK);
+    lv_obj_set_style_text_align(home_battery_note, LV_TEXT_ALIGN_CENTER, 0);
+
+    lv_obj_t *light = shape(page, 64, 420, 352, 50, CREAM_PINK, LV_RADIUS_CIRCLE);
+    brightness_captions[0] = text(light, "", 16, 18, 100, LV_FONT_DEFAULT, INK);
+    brightness_sliders[0] = slider(light, 136, 26, 184, brightness, ROSE);
+    lv_obj_set_style_bg_color(brightness_sliders[0], lv_color_hex(WHITE), LV_PART_MAIN);
     lv_slider_set_range(brightness_sliders[0], 10, 100);
     lv_obj_add_event_cb(brightness_sliders[0], brightness_changed, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_event_cb(brightness_sliders[0], brightness_changed, LV_EVENT_RELEASED, NULL);
-    lv_obj_t *start = button(page, "Let's translate  " LV_SYMBOL_RIGHT, 52, 416, 376, 46, GREEN, WHITE);
-    lv_obj_add_event_cb(start, open_modes, LV_EVENT_CLICKED, NULL);
 }
 
 static void create_modes(void)
@@ -480,21 +533,24 @@ static void create_modes(void)
     lv_obj_t *page = pages[PAGE_MODES];
     text(page, "Choose your adventure", 32, 91, 424, &lv_font_montserrat_28, INK);
     text(page, "A small device. A world of hello.", 34, 132, 410, LV_FONT_DEFAULT, MUTED);
-    const unsigned colors[] = {MINT, PEACH};
-    const char *titles[] = {"PC mode", "Travel mode"};
-    const char *notes[] = {"Your Mac's little language buddy", "Two languages, one little companion"};
-    const char *icons[] = {LV_SYMBOL_KEYBOARD, LV_SYMBOL_AUDIO};
-    for (unsigned i = 0; i < 2; ++i) {
-        int y = 181 + (int)i * 116;
-        mode_buttons[i] = button(page, "", 32, y, 416, 100, colors[i], INK);
-        shape(mode_buttons[i], 18, 22, 56, 56, WHITE, 20);
-        text(mode_buttons[i], icons[i], 32, 37, 40, &lv_font_montserrat_28, GREEN);
-        text(mode_buttons[i], titles[i], 92, 19, 270, &lv_font_montserrat_28, INK);
-        text(mode_buttons[i], notes[i], 92, 60, 296, LV_FONT_DEFAULT, INK);
-        lv_obj_add_event_cb(mode_buttons[i], choose_mode, LV_EVENT_CLICKED,
-                            (void *)(uintptr_t)(i ? SESSION_MODE_PORTABLE : SESSION_MODE_USB));
+    const unsigned colors[] = {MINT, PEACH, PINK};
+    const char *titles[] = {"Live meeting mode", "Travel mode", "Media mode"};
+    const char *notes[] = {"Two-way translation for live meetings", "Two languages, one little companion",
+                           "Videos & clips from Computer or phone"};
+    const char *icons[] = {LV_SYMBOL_CALL, LV_SYMBOL_AUDIO, LV_SYMBOL_PLAY};
+    const session_mode_t order[] = {SESSION_MODE_MEDIA, SESSION_MODE_LIVE_MEETING, SESSION_MODE_PORTABLE};
+    for (unsigned position = 0; position < SESSION_MODE_COUNT; ++position) {
+        session_mode_t mode = order[position];
+        int y = 170 + (int)position * 86;
+        mode_buttons[mode] = button(page, "", 32, y, 416, 76, colors[mode], INK);
+        shape(mode_buttons[mode], 16, 13, 50, 50, WHITE, 18);
+        text(mode_buttons[mode], icons[mode], 28, 25, 40, &lv_font_montserrat_28, GREEN);
+        text(mode_buttons[mode], titles[mode], 82, 13, 316, &lv_font_montserrat_20, INK);
+        text(mode_buttons[mode], notes[mode], 82, 45, 316, LV_FONT_DEFAULT, INK);
+        lv_obj_add_event_cb(mode_buttons[mode], choose_mode, LV_EVENT_CLICKED,
+                            (void *)(uintptr_t)mode);
     }
-    mode_status = text(page, "Pick a mode to get started.", 40, 427, 400, LV_FONT_DEFAULT, MUTED);
+    mode_status = text(page, "Pick a mode to get started.", 40, 447, 400, LV_FONT_DEFAULT, MUTED);
     lv_obj_set_style_text_align(mode_status, LV_TEXT_ALIGN_CENTER, 0);
 }
 
@@ -523,12 +579,18 @@ static lv_obj_t *dropdown(lv_obj_t *parent, int x, int y, int width, const char 
 static void create_setup(unsigned index)
 {
     setup_t *setup = &setups[index];
-    lv_obj_t *page = pages[index ? PAGE_TRAVEL_SETUP : PAGE_PC_SETUP];
-    text(page, index ? "A world between us" : "PC, meet Mosaico.", 32, 90, 424, &lv_font_montserrat_28, INK);
-    text(page, "Pick your languages and a voice.", 34, 130, 410, LV_FONT_DEFAULT, MUTED);
+    const char *titles[] = {"Meeting, made simple.", "A world between us", "Press play. We translate."};
+    const char *notes[] = {"Two-way translation for your live meeting.", "Pick your languages and a voice.",
+                           "Translate videos from your computer or phone."};
+    const char *from[] = {"MEETING LANGUAGE", "FROM", "MEDIA LANGUAGE"};
+    const char *to[] = {"YOUR LANGUAGE", "TO", "TRANSLATE TO"};
+    const char *begin[] = {"Start live meeting", "Start travel mode", "Start media translation"};
+    lv_obj_t *page = pages[setup_pages[index]];
+    text(page, titles[index], 32, 90, 424, &lv_font_montserrat_28, INK);
+    text(page, notes[index], 34, 130, 410, LV_FONT_DEFAULT, MUTED);
     lv_obj_t *card = shape(page, 28, 166, 424, 192, WHITE, 24);
-    text(card, "FROM", 16, 14, 180, LV_FONT_DEFAULT, MUTED);
-    text(card, "TO", 222, 14, 180, LV_FONT_DEFAULT, MUTED);
+    text(card, from[index], 16, 14, 180, LV_FONT_DEFAULT, MUTED);
+    text(card, to[index], 222, 14, 180, LV_FONT_DEFAULT, MUTED);
     setup->source = dropdown(card, 16, 39, 186, language_options);
     setup->target = dropdown(card, 222, 39, 186, language_options);
     text(card, "VOICE", 16, 103, 392, LV_FONT_DEFAULT, MUTED);
@@ -542,15 +604,16 @@ static void create_setup(unsigned index)
     setup->hint = text(page, "", 42, 374, 396, LV_FONT_DEFAULT, MUTED);
     lv_obj_set_height(setup->hint, 36);
     lv_obj_set_style_text_align(setup->hint, LV_TEXT_ALIGN_CENTER, 0);
-    setup->begin = button(page, index ? "Start travel mode  " LV_SYMBOL_RIGHT : "Start PC translation  " LV_SYMBOL_RIGHT,
-                          52, 421, 376, 44, GREEN, WHITE);
+    char caption[64];
+    snprintf(caption, sizeof(caption), "%s  " LV_SYMBOL_RIGHT, begin[index]);
+    setup->begin = button(page, caption, 52, 421, 376, 44, GREEN, WHITE);
     lv_obj_add_event_cb(setup->begin, begin_translation, LV_EVENT_CLICKED, NULL);
 }
 
 static void create_translation(void)
 {
     lv_obj_t *page = pages[PAGE_TRANSLATE];
-    translation_title = text(page, "PC translation", 28, 85, 280, &lv_font_montserrat_20, INK);
+    translation_title = text(page, "Live meeting", 28, 85, 280, &lv_font_montserrat_20, INK);
     translation_action = button(page, "Pause", 334, 77, 118, 36, WHITE, GREEN);
     lv_obj_set_style_text_font(translation_action, LV_FONT_DEFAULT, 0);
     translation_action_text = lv_obj_get_child(translation_action, 0);
@@ -562,11 +625,10 @@ static void create_translation(void)
         direction->background = i ? PINK : MINT;
         direction->root = button(page, "", 28 + (int)i * 220, 153, 204, 179, direction->background, INK);
         lv_obj_set_style_bg_color(direction->root, lv_color_hex(i ? PINK : MINT), LV_STATE_PRESSED);
-        direction->flow = text(direction->root, i ? "en  >  cn" : "cn  >  en", 16, 16, 178,
-                               &lv_font_montserrat_28, INK);
-        direction->subtitle = text(direction->root, "", 16, 61, 172, &lv_font_source_han_sans_sc_16_cjk, INK);
-        lv_obj_set_height(direction->subtitle, 63);
-        lv_label_set_long_mode(direction->subtitle, LV_LABEL_LONG_MODE_DOTS);
+        direction->flow = text(direction->root, "", 16, 16, 172, &lv_font_montserrat_20, INK);
+        direction->hint = text(direction->root, "", 16, 61, 172, LV_FONT_DEFAULT, INK);
+        lv_obj_set_height(direction->hint, 63);
+        lv_label_set_long_mode(direction->hint, LV_LABEL_LONG_MODE_WRAP);
         direction->state = text(direction->root, "", 16, 139, 172, LV_FONT_DEFAULT, GREEN);
         direction->meter = lv_bar_create(direction->root);
         lv_obj_set_pos(direction->meter, 16, 165);
@@ -577,13 +639,15 @@ static void create_translation(void)
         lv_obj_add_event_cb(direction->root, direction_clicked, LV_EVENT_CLICKED,
                             (void *)(uintptr_t)(i ? SESSION_TRAVEL_TARGET_LANGUAGE : SESSION_TRAVEL_SOURCE_LANGUAGE));
     }
-    lv_obj_t *controls = shape(page, 28, 348, 424, 110, WHITE, 24);
+    lv_obj_t *controls = shape(page, 28, 348, 424, 110, PALE_YELLOW, 24);
     volume_caption = text(controls, "", 18, 20, 110, LV_FONT_DEFAULT, INK);
     volume_slider = slider(controls, 166, 28, 226, media_get_volume(), GREEN);
+    lv_obj_set_style_bg_color(volume_slider, lv_color_hex(CREAM), LV_PART_MAIN);
     lv_obj_add_event_cb(volume_slider, volume_changed, LV_EVENT_VALUE_CHANGED, NULL);
-    shape(controls, 18, 54, 388, 1, LINE, 0);
+    shape(controls, 18, 54, 388, 1, CREAM, 0);
     brightness_captions[1] = text(controls, "", 18, 75, 110, LV_FONT_DEFAULT, INK);
-    brightness_sliders[1] = slider(controls, 166, 83, 226, brightness, 0xD6A271);
+    brightness_sliders[1] = slider(controls, 174, 83, 210, brightness, ROSE);
+    lv_obj_set_style_bg_color(brightness_sliders[1], lv_color_hex(CREAM), LV_PART_MAIN);
     lv_slider_set_range(brightness_sliders[1], 10, 100);
     lv_obj_add_event_cb(brightness_sliders[1], brightness_changed, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_event_cb(brightness_sliders[1], brightness_changed, LV_EVENT_RELEASED, NULL);
@@ -710,10 +774,6 @@ static void refresh_network(void)
                           network.connection == NETWORK_CONNECTING ? LV_SYMBOL_WIFI "  Joining" :
                           LV_SYMBOL_WIFI "  Wi-Fi off";
     for (unsigned i = 0; i < PAGE_COUNT; ++i) set_text(wifi_captions[i], caption);
-    if (current_page == PAGE_HOME) {
-        set_text(home_network, network.connection == NETWORK_CONNECTED ? network.ssid :
-                 network.connection == NETWORK_CONNECTING ? "Connecting..." : "Set up Wi-Fi");
-    }
     if (current_page != PAGE_WIFI && current_page != PAGE_PASSWORD) return;
     char message[144];
     if (network.connection == NETWORK_CONNECTED) {
@@ -780,6 +840,7 @@ static void refresh_translation(const app_snapshot_t *state)
 {
     if (current_page != PAGE_TRANSLATE) return;
     bool portable = session_get_mode() == SESSION_MODE_PORTABLE;
+    bool media = session_get_mode() == SESSION_MODE_MEDIA;
     bool running = state->phase == APP_RUNNING;
     set_text(translation_status, state->phase == APP_IDLE ? "Ready for another little conversation." : state->message);
     set_text(translation_action_text, session_requested() ? "Pause" : session_busy() ? "Stopping" : "Resume");
@@ -787,18 +848,6 @@ static void refresh_translation(const app_snapshot_t *state)
     usb_audio_stats_t usb;
     usb_audio_get_stats(&usb);
     session_travel_turn_t turn = session_get_travel_turn();
-    uint32_t generation = subtitles_generation();
-    if (generation != displayed_subtitles) {
-        displayed_subtitles = generation;
-        for (unsigned i = 0; i < 2; ++i) {
-            char subtitle[512];
-            if (!subtitles_copy_channel(i, subtitle, sizeof(subtitle))) {
-                snprintf(subtitle, sizeof(subtitle), "%s", portable ? "Your translation appears here." :
-                         i ? "Your voice, translated to your Mac." : "Mac audio, translated to the speaker.");
-            }
-            set_text(directions[i].subtitle, subtitle);
-        }
-    }
     for (unsigned i = 0; i < 2; ++i) {
         bool selected = portable && (unsigned)turn == i + 1;
         unsigned color = i ? (selected ? 0xE8B9C2 : PINK) : (selected ? 0xBBD9B4 : MINT);
@@ -807,8 +856,9 @@ static void refresh_translation(const app_snapshot_t *state)
             lv_obj_set_style_bg_color(directions[i].root, lv_color_hex(color), 0);
         }
         const char *caption = portable ? (selected ? "LISTENING" : "TAP TO SPEAK") :
-                              !running ? "CONNECTING" : i ? "MIC > MAC" :
-                              !usb.mounted ? "USB OFFLINE" : usb.host_muted ? "MAC MUTED" : "MAC > SPEAKER";
+                              !running ? "CONNECTING" : !usb.mounted ? "CONNECT DEVICE" :
+                              !i && usb.host_muted ? (media ? "MEDIA MUTED" : "MEETING MUTED") :
+                              media ? "MEDIA TO YOU" : i ? "YOU TO MEETING" : "MEETING TO YOU";
         if (!session_requested()) caption = "PAUSED";
         set_text(directions[i].state, caption);
         unsigned level = !running ? 0 : portable ? (selected ? media_get_portable_input_level() : 0) :
@@ -825,7 +875,10 @@ static void refresh(lv_timer_t *timer)
     app_snapshot_t state;
     app_get_snapshot(&state);
     bool busy = session_busy();
-    for (unsigned i = 0; i < 2; ++i) {
+    const char *hints[] = {"Choose Mosaico as your meeting's audio device.",
+                           "Tap a language card to speak. Tap it again to pause.",
+                           "Connect a computer or phone, then play your media."};
+    for (unsigned i = 0; i < SESSION_MODE_COUNT; ++i) {
         set_disabled(mode_buttons[i], busy);
         setup_t *setup = &setups[i];
         bool same = lv_dropdown_get_selected(setup->source) == lv_dropdown_get_selected(setup->target);
@@ -834,9 +887,7 @@ static void refresh(lv_timer_t *timer)
         set_disabled(setup->voice, busy);
         set_disabled(setup->begin, busy || same);
         set_text(setup->hint, busy ? "Wrapping up translation. One little moment..." :
-                 same ? "Choose two different languages to translate." : i ?
-                 "Tap a language card to speak. Tap it again to pause." :
-                 "Select Mosaico as your Mac's speaker and microphone.");
+                 same ? "Choose two different languages to translate." : hints[i]);
     }
     set_text(mode_status, busy ? "Wrapping up translation. One little moment..." : "Pick a mode to get started.");
     refresh_translation(&state);
@@ -845,12 +896,14 @@ static void refresh(lv_timer_t *timer)
 esp_err_t ui_init(void)
 {
     if (!bsp_display_start() || !bsp_display_lock(-1)) return ESP_FAIL;
-    /* TLSF limits each pool to the configured 64 KiB. Add two PSRAM pools
+    /* TLSF limits each pool to the configured 64 KiB. Add three PSRAM pools
      * without enlarging the internal heap reserved for LVGL/Wi-Fi/LCD. */
-    void *page_memory = heap_caps_malloc(128 * 1024, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    void *page_memory = heap_caps_malloc(192 * 1024, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     lv_mem_pool_t first = page_memory ? lv_mem_add_pool(page_memory, 64 * 1024) : NULL;
     lv_mem_pool_t second = first ? lv_mem_add_pool((uint8_t *)page_memory + 64 * 1024, 64 * 1024) : NULL;
-    if (!second) {
+    lv_mem_pool_t third = second ? lv_mem_add_pool((uint8_t *)page_memory + 128 * 1024, 64 * 1024) : NULL;
+    if (!third) {
+        if (second) lv_mem_remove_pool(second);
         if (first) lv_mem_remove_pool(first);
         heap_caps_free(page_memory);
         bsp_display_unlock();
@@ -866,8 +919,7 @@ esp_err_t ui_init(void)
     build_language_options();
     create_home();
     create_modes();
-    create_setup(0);
-    create_setup(1);
+    for (unsigned i = 0; i < SESSION_MODE_COUNT; ++i) create_setup(i);
     create_translation();
     create_wifi();
     sync_brightness();

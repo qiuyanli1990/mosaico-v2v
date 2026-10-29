@@ -33,11 +33,14 @@ static const char *const agent_keys[SESSION_COUNT + 1] = {
 };
 static atomic_uint source_language_index;
 static atomic_uint target_language_index;
-static char selected_voice_id[64] = "fm_02_male-qn-qingse";
+static char selected_voice_id[TRANSLATION_VOICE_ID_SIZE] = "fm_02_male-qn-qingse";
 static atomic_uint selected_mode;
 static atomic_uint travel_turn;
 static bool active;
 static bool running;
+/* Keep lifecycle checks tied to the workers started for this session. */
+static unsigned worker_count;
+static session_mode_t active_mode;
 static int64_t cleanup_retry_after_us;
 static int64_t next_start_attempt_us;
 
@@ -68,19 +71,14 @@ void session_set_languages(size_t source_index, size_t target_index)
 
 void session_set_voice(const char *voice_id)
 {
-    if (!voice_id || !*voice_id) {
-        return;
-    }
-    const char *raw_id = strncmp(voice_id, "fm_02_", 6) == 0 ? voice_id + 6 : voice_id;
-    size_t length = strlen(raw_id);
-    if (length + 6 < sizeof(selected_voice_id)) {
-        memcpy(selected_voice_id, "fm_02_", 6);
-        memcpy(selected_voice_id + 6, raw_id, length + 1);
-    }
+    char formatted[TRANSLATION_VOICE_ID_SIZE];
+    if (translation_format_voice_id(voice_id, formatted, sizeof(formatted)))
+        memcpy(selected_voice_id, formatted, strlen(formatted) + 1);
 }
 
 void session_set_mode(session_mode_t mode)
 {
+    if (mode < 0 || mode >= SESSION_MODE_COUNT) return;
     session_set_travel_turn(SESSION_TRAVEL_NONE);
     atomic_store(&selected_mode, mode);
     media_set_portable_mode(mode == SESSION_MODE_PORTABLE);
@@ -88,8 +86,8 @@ void session_set_mode(session_mode_t mode)
 
 session_mode_t session_get_mode(void)
 {
-    return atomic_load(&selected_mode) == SESSION_MODE_PORTABLE ?
-           SESSION_MODE_PORTABLE : SESSION_MODE_USB;
+    unsigned mode = atomic_load(&selected_mode);
+    return mode < SESSION_MODE_COUNT ? (session_mode_t)mode : SESSION_MODE_LIVE_MEETING;
 }
 
 void session_set_travel_turn(session_travel_turn_t turn)
@@ -124,7 +122,7 @@ static void apply_media_routing(void)
     bool allow = active && running && session_requested();
     /* Keep both TTS downlink paths available while local capture is paused. */
     bool allow_speaker = allow;
-    bool allow_mic = allow;
+    bool allow_mic = allow && worker_count > 1;
     media_set_enabled(MEDIA_SOURCE_USB_SPEAKER, allow_speaker);
     media_set_enabled(MEDIA_SOURCE_ONBOARD_MIC, allow_mic);
 }
@@ -179,13 +177,14 @@ static esp_err_t stop_workers(void)
     translator_webrtc_stop(MEDIA_SOURCE_ONBOARD_MIC);
     active = false;
     running = false;
+    worker_count = 0;
     return cleanup_all_agents();
 }
 
 static void fail_session(const char *message)
 {
     session_request(false);
-    app_set_status(APP_STOPPING, "Closing both translation channels");
+    app_set_status(APP_STOPPING, "Closing translation");
     stop_workers();
     app_set_status(APP_ERROR, message);
     ESP_LOGE(TAG, "%s", message);
@@ -241,13 +240,12 @@ static esp_err_t start_worker(const worker_t *worker, const char *channel,
                               const translation_language_t *target_language)
 {
     char *agent = pending_agents[worker->source];
-    char voice_id[64];
     const translation_voice_t *voice = NULL;
     size_t voice_count = translation_voice_count_for_language(target_language->code);
     for (size_t i = 0; i < voice_count; ++i) {
         const translation_voice_t *candidate =
             translation_voice_for_language(target_language->code, i);
-        if (candidate && strcmp(selected_voice_id + 6, candidate->id) == 0) {
+        if (candidate && strcmp(selected_voice_id, candidate->id) == 0) {
             voice = candidate;
             break;
         }
@@ -255,13 +253,11 @@ static esp_err_t start_worker(const worker_t *worker, const char *channel,
     if (!voice && voice_count) {
         voice = translation_voice_for_language(target_language->code, 0);
     }
-    snprintf(voice_id, sizeof(voice_id), "fm_02_%s",
-             voice ? voice->id : "male-qn-qingse");
     ESP_LOGI(TAG, "New %s channel=%s device_uid=%s agent_uid=%s", worker->name,
              channel, worker->device_uid, TRANSLATOR_AGENT_UID);
     crash_trace_mark(CRASH_TRACE_SESSION, CRASH_STAGE_JOIN, worker->source);
     esp_err_t result = v2v_join(channel, source_language->code, worker->device_uid,
-                                target_language->code, voice_id,
+                                target_language->code, voice ? voice->id : NULL,
                                 agent, sizeof(pending_agents[0]));
     if (result != ESP_OK) {
         ESP_LOGE(TAG, "%s V2V /join failed: %s", worker->name, esp_err_to_name(result));
@@ -328,19 +324,25 @@ static void start_session(void)
     }
     app_set_channel(speaker_channel);
     char message[128];
-    snprintf(message, sizeof(message), "Starting speaker and mic: %s to %s",
+    active_mode = session_get_mode();
+    worker_count = active_mode == SESSION_MODE_MEDIA ? 1 : SESSION_COUNT;
+    snprintf(message, sizeof(message), "%s: %s to %s",
+             active_mode == SESSION_MODE_MEDIA ? "Starting media translation" :
+             active_mode == SESSION_MODE_PORTABLE ? "Starting travel translation" : "Starting live meeting",
              source_language->english_name, target_language->english_name);
     app_set_status(APP_STARTING, message);
+    ESP_LOGI(TAG, "Starting mode=%u V2V rooms=%u", (unsigned)active_mode, worker_count);
 
-    esp_err_t result = start_worker(&workers[0], speaker_channel,
-                                    source_language, target_language);
-    if (result == ESP_OK && session_requested() && network_is_connected()) {
-        result = start_worker(&workers[1], mic_channel, target_language, source_language);
-    } else if (result == ESP_OK) {
-        result = ESP_ERR_INVALID_STATE;
+    esp_err_t result = ESP_OK;
+    for (unsigned i = 0; i < worker_count; ++i) {
+        if (!session_requested() || !network_is_connected()) break;
+        result = start_worker(&workers[i], i ? mic_channel : speaker_channel,
+                              i ? target_language : source_language,
+                              i ? source_language : target_language);
+        if (result != ESP_OK) break;
     }
     if (result != ESP_OK) {
-        fail_session("Could not start both V2V workers; check the log");
+        fail_session("Could not start translation; check the log");
         return;
     }
     if (!session_requested() || !network_is_connected()) {
@@ -352,7 +354,9 @@ static void start_session(void)
         app_set_status(APP_IDLE, "Stopped");
         return;
     }
-    app_set_status(APP_CONNECTING, "Connecting speaker and mic WebRTC channels");
+    app_set_status(APP_CONNECTING, active_mode == SESSION_MODE_MEDIA ?
+                   "Connecting media translation" : active_mode == SESSION_MODE_PORTABLE ?
+                   "Connecting travel translation" : "Connecting two-way meeting translation");
     active = true;
 }
 
@@ -373,10 +377,10 @@ static void session_task(void *argument)
             session_request(true);
         }
         if (active && !network_is_connected()) {
-            fail_session("Connection lost. Reconnect, then press Start");
+            fail_session("Connection lost. Reconnect, then resume translation");
         }
         if (active && !session_requested()) {
-            app_set_status(APP_STOPPING, "Stopping both translation channels");
+            app_set_status(APP_STOPPING, "Stopping translation");
             esp_err_t result = stop_workers();
             if (result != ESP_OK) {
                 ESP_LOGW(TAG, "Stopped; Agent cleanup will retry when online");
@@ -397,37 +401,39 @@ static void session_task(void *argument)
             query_failures[0] = query_failures[1] = 0;
         }
         bool failed = false;
-        bool both_connected = true;
-        for (unsigned i = 0; i < SESSION_COUNT; ++i) {
+        bool all_connected = true;
+        for (unsigned i = 0; i < worker_count; ++i) {
             failed |= translator_webrtc_failed(workers[i].source);
-            both_connected &= translator_webrtc_connected(workers[i].source);
+            all_connected &= translator_webrtc_connected(workers[i].source);
         }
         if (active && session_requested() && failed) {
-            fail_session("A WebRTC channel disconnected. Press Start to retry both channels");
+            fail_session("Translation disconnected. Please resume to reconnect");
         }
-        if (active && session_requested() && !running && both_connected) {
+        if (active && session_requested() && !running && all_connected) {
             running = true;
             apply_media_routing();
-            app_set_status(APP_RUNNING, session_get_mode() == SESSION_MODE_PORTABLE ?
-                           "Travel mode: speak to Mosaico; read and hear both directions" :
-                           "PC mode: Mac speaker -> translation -> mosaico-mic");
+            app_set_status(APP_RUNNING, active_mode == SESSION_MODE_MEDIA ?
+                           "Translating media from your computer or phone." :
+                           active_mode == SESSION_MODE_PORTABLE ?
+                           "Tap a language card and speak." :
+                           "Two-way translation for your live meeting.");
         }
         if (active && session_requested() && running) {
             apply_media_routing();
         }
         if (active && session_requested() && now >= next_query_us) {
             bool query_failed = false;
-            for (unsigned i = 0; i < SESSION_COUNT; ++i) {
+            for (unsigned i = 0; i < worker_count; ++i) {
                 char status[32];
                 esp_err_t result = v2v_query(pending_agents[i], status, sizeof(status));
                 if (result == ESP_ERR_NOT_FOUND || (result == ESP_OK &&
                     strcmp(status, "RUNNING") != 0 && strcmp(status, "STARTING") != 0)) {
-                    fail_session("A translation worker stopped. Press Start to retry both channels");
+                    fail_session("Translation stopped. Please resume to reconnect");
                     query_failed = true;
                     break;
                 }
                 if (result != ESP_OK && ++query_failures[i] >= 3) {
-                    fail_session("Could not verify both V2V workers. Please retry");
+                    fail_session("Could not verify translation. Please retry");
                     query_failed = true;
                     break;
                 }
@@ -444,8 +450,9 @@ static void session_task(void *argument)
                      " TTS frames=%" PRIu32, usb.bytes_received,
                      (unsigned)usb.buffered_samples, usb.dropped_samples,
                      media_rendered_frames());
-            translator_webrtc_query(MEDIA_SOURCE_USB_SPEAKER);
-            translator_webrtc_query(MEDIA_SOURCE_ONBOARD_MIC);
+            for (unsigned i = 0; i < worker_count; ++i) {
+                translator_webrtc_query(workers[i].source);
+            }
             next_metrics_us = esp_timer_get_time() + 10000000;
         }
         if (!active && !session_requested() && now >= cleanup_retry_after_us &&

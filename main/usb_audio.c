@@ -211,7 +211,8 @@ void tud_mount_cb(void)
     pcm_ring_reset(&input);
     pcm_ring_reset(&microphone_output);
     portEXIT_CRITICAL(&input_lock);
-    ESP_LOGI("USB_AUDIO", "Mounted as Mosaico (48 kHz stereo speaker + mono microphone)");
+    ESP_LOGI("USB_AUDIO", "Mounted as " MOSAICO_USB_DEVICE_NAME
+             " (48 kHz stereo speaker + mono microphone)");
 }
 
 void tud_umount_cb(void)

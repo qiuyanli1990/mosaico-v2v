@@ -4,8 +4,10 @@
 #include "esp_err.h"
 
 typedef enum {
-    SESSION_MODE_USB,
+    SESSION_MODE_LIVE_MEETING,
     SESSION_MODE_PORTABLE,
+    SESSION_MODE_MEDIA,
+    SESSION_MODE_COUNT,
 } session_mode_t;
 
 typedef enum {

@@ -109,9 +109,22 @@ static void test_join_contract(void)
     assert(strcmp(field(field(properties, "asr"), "language")->valuestring, "zh-CN") == 0);
     assert(strcmp(field(field(properties, "translation"), "language")->valuestring, "en-US") == 0);
     assert(cJSON_IsTrue(field(field(properties, "tts"), "enable")));
-    assert(strcmp(field(field(properties, "tts"), "voice_id")->valuestring, "male-qn-qingse") == 0);
+    assert(strcmp(field(field(properties, "tts"), "voice_id")->valuestring, "fm_02_male-qn-qingse") == 0);
     cJSON_Delete(json);
     cJSON_free(text);
+    request.voice_id = "fm_02_English_Graceful_Lady";
+    text = translation_join_json(&request);
+    assert(text);
+    json = cJSON_Parse(text);
+    assert(strcmp(field(field(field(json, "properties"), "tts"), "voice_id")->valuestring,
+                  request.voice_id) == 0);
+    cJSON_Delete(json);
+    cJSON_free(text);
+    request.voice_id = "fm_02_fm_02_English_Graceful_Lady";
+    assert(!translation_join_json(&request));
+    request.voice_id = NULL;
+    assert(!translation_join_json(&request));
+    request.voice_id = "fm_02_English_Graceful_Lady";
     request.agent_uid = request.device_uid;
     assert(!translation_join_json(&request));
     request.agent_uid = "4294967296";
@@ -121,16 +134,75 @@ static void test_join_contract(void)
     request.agent_uid = "88888";
     request.target_language = "sq-AL";
     request.tts_enabled = false;
+    request.voice_id = NULL;
     text = translation_join_json(&request);
     assert(text);
     json = cJSON_Parse(text);
     assert(cJSON_IsFalse(field(field(field(json, "properties"), "tts"), "enable")));
+    assert(!cJSON_GetObjectItemCaseSensitive(field(field(json, "properties"), "tts"), "voice_id"));
     cJSON_Delete(json);
     cJSON_free(text);
     request.tts_enabled = true;
     assert(!translation_join_json(&request));
     assert(translation_language_index("zh-CN") < TRANSLATION_LANGUAGE_COUNT);
     assert(translation_tts_language_count() == 35);
+}
+
+static void test_voices(void)
+{
+    char formatted[TRANSLATION_VOICE_ID_SIZE];
+    assert(translation_format_voice_id("English_Graceful_Lady", formatted, sizeof(formatted)));
+    assert(strcmp(formatted, "fm_02_English_Graceful_Lady") == 0);
+    assert(translation_format_voice_id(formatted, formatted, sizeof(formatted)));
+    assert(strcmp(formatted, "fm_02_English_Graceful_Lady") == 0);
+    assert(!translation_format_voice_id(NULL, formatted, sizeof(formatted)));
+    assert(!translation_format_voice_id("", formatted, sizeof(formatted)));
+    assert(!translation_format_voice_id("fm_02_", formatted, sizeof(formatted)));
+    assert(!translation_format_voice_id("fm_02_fm_02_voice", formatted, sizeof(formatted)));
+    assert(!translation_format_voice_id("voice", NULL, sizeof(formatted)));
+    assert(!translation_format_voice_id("voice", formatted, 11));
+    assert(translation_format_voice_id("voice", formatted, 12));
+    char too_long[TRANSLATION_VOICE_ID_SIZE];
+    memset(too_long, 'v', sizeof(too_long) - 1);
+    too_long[sizeof(too_long) - 1] = '\0';
+    assert(!translation_format_voice_id(too_long, formatted, sizeof(formatted)));
+
+    size_t supported = 0;
+    for (size_t i = 0; i < TRANSLATION_LANGUAGE_COUNT; ++i) {
+        const translation_language_t *language = translation_language_at(i);
+        size_t count = translation_voice_count_for_language(language->code);
+        assert((count > 0) == language->tts_supported);
+        supported += count > 0;
+        size_t dropdown_size = 0;
+        for (size_t option = 0; option < count; ++option) {
+            const translation_voice_t *voice = translation_voice_for_language(language->code, option);
+            assert(voice && voice->name[0]);
+            assert(translation_format_voice_id(voice->id, formatted, sizeof(formatted)));
+            assert(strcmp(voice->id, formatted) == 0);
+            dropdown_size += strlen(voice->name) + 1;
+            for (size_t earlier = 0; earlier < option; ++earlier)
+                assert(strcmp(voice->id, translation_voice_for_language(language->code, earlier)->id) != 0);
+        }
+        assert(dropdown_size < 512);
+        assert(!translation_voice_for_language(language->code, count));
+    }
+    assert(supported == 35);
+    const char *native_languages[] = {"zh-CN", "ja-JP", "ko-KR", "en-US", "de-DE", "fr-FR", "es-ES",
+                                      "pt-BR", "ru-RU", "ar-SA", "hi-IN", "id-ID", "th-TH", "vi-VN"};
+    for (size_t i = 0; i < sizeof(native_languages) / sizeof(native_languages[0]); ++i)
+        assert(translation_voice_count_for_language(native_languages[i]) > 0);
+    assert(strcmp(translation_voice_for_language("en-US", 0)->id, "fm_02_English_Graceful_Lady") == 0);
+    assert(strcmp(translation_voice_for_language("zh-CN", 0)->id, "fm_02_male-qn-qingse") == 0);
+    assert(translation_voice_count_for_language("en-SG") == translation_voice_count_for_language("en-US"));
+    assert(translation_voice_count_for_language("zh-SG") == translation_voice_count_for_language("zh-CN"));
+    assert(translation_voice_count_for_language("ms-SG") == translation_voice_count_for_language("ms-MY"));
+    assert(strstr(translation_voice_for_language("ms-MY", 0)->name, "multilingual"));
+    assert(!translation_voice_count_for_language("tl-PH"));
+    assert(!translation_voice_count_for_language("my-MM"));
+    assert(translation_language_index("my-MM") == TRANSLATION_LANGUAGE_COUNT);
+    assert(!translation_voice_count_for_language(NULL));
+    assert(!translation_voice_count_for_language(""));
+    assert(!translation_voice_count_for_language("eng-US"));
 }
 
 static void test_responses(void)
@@ -171,9 +243,10 @@ int main(void)
     test_ring();
     test_audio_timeline();
     test_join_contract();
+    test_voices();
     test_responses();
     test_channels();
-    puts("PASS: PCM ring/timestamp expiry, saturated mixing, V2V contract, response validation, unique channels");
+    puts("PASS: PCM ring/timestamp expiry, saturated mixing, V2V contract, voice prefixes/language coverage, response validation, unique channels");
     return 0;
 }
 
