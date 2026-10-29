@@ -281,7 +281,8 @@ esp_err_t network_start(void)
                  esp_err_to_name(result));
     }
     {
-        esp_sntp_config_t time_config = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+        esp_sntp_config_t time_config = ESP_NETIF_SNTP_DEFAULT_CONFIG_MULTIPLE(
+            2, ESP_SNTP_SERVER_LIST("time.cloudflare.com", "time.google.com"));
         esp_err_t sntp_result = esp_netif_sntp_init(&time_config);
         if (sntp_result != ESP_OK) {
             ESP_LOGW(TAG, "esp_netif_sntp_init failed: %s; Wi-Fi remains available",

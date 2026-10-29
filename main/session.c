@@ -1,9 +1,11 @@
 #include "session.h"
+#include <ctype.h>
 #include <stdatomic.h>
 #include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
 #include "app_state.h"
+#include "crash_trace.h"
 #include "esp_log.h"
 #include "esp_random.h"
 #include "esp_timer.h"
@@ -33,9 +35,11 @@ static atomic_uint source_language_index;
 static atomic_uint target_language_index;
 static char selected_voice_id[64] = "fm_02_male-qn-qingse";
 static atomic_uint selected_mode;
+static atomic_uint travel_turn;
 static bool active;
 static bool running;
 static int64_t cleanup_retry_after_us;
+static int64_t next_start_attempt_us;
 
 typedef struct {
     media_source_t source;
@@ -77,6 +81,7 @@ void session_set_voice(const char *voice_id)
 
 void session_set_mode(session_mode_t mode)
 {
+    session_set_travel_turn(SESSION_TRAVEL_NONE);
     atomic_store(&selected_mode, mode);
     media_set_portable_mode(mode == SESSION_MODE_PORTABLE);
 }
@@ -87,13 +92,41 @@ session_mode_t session_get_mode(void)
            SESSION_MODE_PORTABLE : SESSION_MODE_USB;
 }
 
+void session_set_travel_turn(session_travel_turn_t turn)
+{
+    if (turn < SESSION_TRAVEL_NONE || turn > SESSION_TRAVEL_TARGET_LANGUAGE) {
+        turn = SESSION_TRAVEL_NONE;
+    }
+    atomic_store(&travel_turn, (unsigned)turn);
+    media_set_portable_input(turn == SESSION_TRAVEL_SOURCE_LANGUAGE ?
+                             MEDIA_SOURCE_USB_SPEAKER :
+                             turn == SESSION_TRAVEL_TARGET_LANGUAGE ?
+                             MEDIA_SOURCE_ONBOARD_MIC : MEDIA_SOURCE_COUNT);
+}
+
+session_travel_turn_t session_get_travel_turn(void)
+{
+    return (session_travel_turn_t)atomic_load(&travel_turn);
+}
+
 void session_request(bool start)
 {
     atomic_store(&requested, start);
     if (!start) {
+        session_set_travel_turn(SESSION_TRAVEL_NONE);
         media_set_enabled(MEDIA_SOURCE_USB_SPEAKER, false);
         media_set_enabled(MEDIA_SOURCE_ONBOARD_MIC, false);
     }
+}
+
+static void apply_media_routing(void)
+{
+    bool allow = active && running && session_requested();
+    /* Keep both TTS downlink paths available while local capture is paused. */
+    bool allow_speaker = allow;
+    bool allow_mic = allow;
+    media_set_enabled(MEDIA_SOURCE_USB_SPEAKER, allow_speaker);
+    media_set_enabled(MEDIA_SOURCE_ONBOARD_MIC, allow_mic);
 }
 
 static esp_err_t cleanup_agent(unsigned index)
@@ -158,21 +191,49 @@ static void fail_session(const char *message)
     ESP_LOGE(TAG, "%s", message);
 }
 
-static bool make_channels(char *speaker_channel, size_t speaker_capacity,
-                          char *mic_channel, size_t mic_capacity)
+static void channel_language_code(const translation_language_t *language, char code[3])
+{
+    if (!language || !language->code || strlen(language->code) < 2) {
+        memcpy(code, "xx", 3);
+        return;
+    }
+    if (strncmp(language->code, "zh", 2) == 0) {
+        memcpy(code, "cn", 3);
+        return;
+    }
+    code[0] = (char)tolower((unsigned char)language->code[0]);
+    code[1] = (char)tolower((unsigned char)language->code[1]);
+    code[2] = '\0';
+}
+
+static bool make_channels(char *first_channel, size_t first_capacity,
+                          char *second_channel, size_t second_capacity,
+                          const translation_language_t *source_language,
+                          const translation_language_t *target_language)
 {
     unsigned char random[16];
     char base[AGORA_DEMO_CHANNEL_SIZE];
+    char suffixes[SESSION_COUNT][8];
+    const char *first_suffix = workers[0].suffix;
+    const char *second_suffix = workers[1].suffix;
+    if (session_get_mode() == SESSION_MODE_PORTABLE) {
+        char source_code[3];
+        char target_code[3];
+        channel_language_code(source_language, source_code);
+        channel_language_code(target_language, target_code);
+        snprintf(suffixes[0], sizeof(suffixes[0]), "_%s-%s", source_code, target_code);
+        snprintf(suffixes[1], sizeof(suffixes[1]), "_%s-%s", target_code, source_code);
+        first_suffix = suffixes[0];
+        second_suffix = suffixes[1];
+    }
     esp_fill_random(random, sizeof(random));
     if (!translation_channel_from_random(random, base, sizeof(base))) {
         return false;
     }
-    int speaker_length = snprintf(speaker_channel, speaker_capacity, "%s%s",
-                                  base, workers[0].suffix);
-    int mic_length = snprintf(mic_channel, mic_capacity, "%s%s",
-                              base, workers[1].suffix);
-    return speaker_length > 0 && (size_t)speaker_length < speaker_capacity &&
-           mic_length > 0 && (size_t)mic_length < mic_capacity;
+    int first_length = snprintf(first_channel, first_capacity, "%s%s", base, first_suffix);
+    int second_length = snprintf(second_channel, second_capacity, "%s%s", base, second_suffix);
+    return first_length > 0 && (size_t)first_length < first_capacity &&
+           second_length > 0 && (size_t)second_length < second_capacity;
 }
 
 static esp_err_t start_worker(const worker_t *worker, const char *channel,
@@ -198,6 +259,7 @@ static esp_err_t start_worker(const worker_t *worker, const char *channel,
              voice ? voice->id : "male-qn-qingse");
     ESP_LOGI(TAG, "New %s channel=%s device_uid=%s agent_uid=%s", worker->name,
              channel, worker->device_uid, TRANSLATOR_AGENT_UID);
+    crash_trace_mark(CRASH_TRACE_SESSION, CRASH_STAGE_JOIN, worker->source);
     esp_err_t result = v2v_join(channel, source_language->code, worker->device_uid,
                                 target_language->code, voice_id,
                                 agent, sizeof(pending_agents[0]));
@@ -205,6 +267,7 @@ static esp_err_t start_worker(const worker_t *worker, const char *channel,
         ESP_LOGE(TAG, "%s V2V /join failed: %s", worker->name, esp_err_to_name(result));
         return result;
     }
+    crash_trace_mark(CRASH_TRACE_SESSION, CRASH_STAGE_JOURNAL, worker->source);
     result = nvs_set_str(journal, agent_keys[worker->source], agent);
     if (result == ESP_OK) {
         result = nvs_commit(journal);
@@ -214,7 +277,9 @@ static esp_err_t start_worker(const worker_t *worker, const char *channel,
                  esp_err_to_name(result));
         return result;
     }
+    crash_trace_mark(CRASH_TRACE_SESSION, CRASH_STAGE_WEBRTC, worker->source);
     result = translator_webrtc_start(worker->source, channel, worker->device_uid);
+    crash_trace_mark(CRASH_TRACE_SESSION, CRASH_STAGE_READY, worker->source);
     if (result != ESP_OK) {
         ESP_LOGE(TAG, "%s WebRTC start failed: %s", worker->name, esp_err_to_name(result));
     }
@@ -224,11 +289,11 @@ static esp_err_t start_worker(const worker_t *worker, const char *channel,
 static void start_session(void)
 {
     if (!network_is_connected()) {
-        fail_session("Wi-Fi is not connected; check local configuration");
+        app_set_status(APP_CONNECTING, "Waiting for Wi-Fi connection");
         return;
     }
     if (!network_time_ready()) {
-        fail_session("Waiting for network time; please try again");
+        app_set_status(APP_CONNECTING, "Syncing network time");
         return;
     }
     if (!CONFIG_TRANSLATOR_APP_ID[0]) {
@@ -257,7 +322,7 @@ static void start_session(void)
     char mic_channel[AGORA_DEMO_CHANNEL_SIZE];
     if (!source_language || !target_language ||
         !make_channels(speaker_channel, sizeof(speaker_channel),
-                       mic_channel, sizeof(mic_channel))) {
+                       mic_channel, sizeof(mic_channel), source_language, target_language)) {
         fail_session("Could not create unique translation channels");
         return;
     }
@@ -317,9 +382,17 @@ static void session_task(void *argument)
                 ESP_LOGW(TAG, "Stopped; Agent cleanup will retry when online");
             }
             app_set_status(APP_IDLE, "Stopped");
+        } else if (!active && !session_requested()) {
+            app_snapshot_t state;
+            app_get_snapshot(&state);
+            if (state.phase == APP_CONNECTING || state.phase == APP_STARTING ||
+                state.phase == APP_STOPPING) {
+                app_set_status(APP_IDLE, "Stopped");
+            }
         }
-        if (!active && session_requested()) {
+        if (!active && session_requested() && now >= next_start_attempt_us) {
             start_session();
+            next_start_attempt_us = esp_timer_get_time() + 2500000;
             next_query_us = esp_timer_get_time() + 15000000;
             query_failures[0] = query_failures[1] = 0;
         }
@@ -333,12 +406,14 @@ static void session_task(void *argument)
             fail_session("A WebRTC channel disconnected. Press Start to retry both channels");
         }
         if (active && session_requested() && !running && both_connected) {
-            media_set_enabled(MEDIA_SOURCE_USB_SPEAKER, true);
-            media_set_enabled(MEDIA_SOURCE_ONBOARD_MIC, true);
             running = true;
+            apply_media_routing();
             app_set_status(APP_RUNNING, session_get_mode() == SESSION_MODE_PORTABLE ?
                            "Travel mode: speak to Mosaico; read and hear both directions" :
                            "PC mode: Mac speaker -> translation -> mosaico-mic");
+        }
+        if (active && session_requested() && running) {
+            apply_media_routing();
         }
         if (active && session_requested() && now >= next_query_us) {
             bool query_failed = false;

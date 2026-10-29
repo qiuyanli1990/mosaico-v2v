@@ -17,6 +17,8 @@ esp_err_t media_session_open(media_source_t source, esp_webrtc_media_provider_t 
 void media_session_close(media_source_t source);
 void media_set_enabled(media_source_t source, bool enabled);
 void media_set_portable_mode(bool portable);
+void media_set_portable_input(media_source_t source);
+unsigned media_get_portable_input_level(void);
 bool media_is_portable_mode(void);
 void media_set_volume(unsigned volume);
 unsigned media_get_volume(void);

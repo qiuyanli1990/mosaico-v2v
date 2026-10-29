@@ -28,10 +28,47 @@ def main():
             "cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-g",
             "-fsanitize=address,undefined", "-I", str(ROOT / "main"), "-I", str(cjson),
             str(ROOT / "tests/test_core.c"), str(ROOT / "main/pcm_ring.c"),
+            str(ROOT / "main/pcm_timeline.c"),
             str(ROOT / "main/translation_protocol.c"), cjson_object,
             "-o", binary,
         ], check=True)
         subprocess.run([binary], check=True)
+        headers = [
+            "esp_err.h", "esp_aec.h", "esp_heap_caps.h", "esp_attr.h", "esp_log.h",
+            "esp_check.h", "esp_timer.h", "esp_codec_dev_defaults.h", "bsp/esp_mosaico.h",
+            "driver/i2s_std.h", "freertos/FreeRTOS.h", "freertos/queue.h",
+            "freertos/semphr.h", "freertos/task.h",
+        ]
+        platform = ROOT / "tests/audio_platform.h"
+        for name in headers:
+            header = Path(directory) / name
+            header.parent.mkdir(parents=True, exist_ok=True)
+            header.write_text(f'#include "{platform}"\n')
+        audio_binary = str(Path(directory) / "test_board_audio")
+        subprocess.run([
+            "cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-g",
+            "-fsanitize=address,undefined", "-I", directory, "-I", str(ROOT / "main"),
+            str(ROOT / "tests/test_board_audio.c"), str(ROOT / "main/aec_processor.c"),
+            str(ROOT / "main/pcm_ring.c"), str(ROOT / "main/pcm_timeline.c"),
+            "-o", audio_binary,
+        ], check=True)
+        subprocess.run([audio_binary], check=True)
+        crash_headers = [
+            "esp_app_desc.h", "esp_attr.h", "esp_private/panic_internal.h",
+            "esp_rom_sys.h", "esp_system.h", "esp_timer.h", "riscv/rvruntime-frames.h",
+        ]
+        crash_shims = Path(directory) / "crash"
+        for name in crash_headers:
+            header = crash_shims / name
+            header.parent.mkdir(parents=True, exist_ok=True)
+            header.write_text(f'#include "{ROOT / "tests/crash_platform.h"}"\n')
+        crash_binary = str(Path(directory) / "test_crash_trace")
+        subprocess.run([
+            "cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-g",
+            "-fsanitize=address,undefined", "-I", str(crash_shims), "-I", str(ROOT / "main"),
+            str(ROOT / "tests/test_crash_trace.c"), "-o", crash_binary,
+        ], check=True)
+        subprocess.run([crash_binary], check=True)
 
 
 if __name__ == "__main__":

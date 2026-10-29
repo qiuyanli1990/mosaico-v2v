@@ -103,7 +103,7 @@ esp_err_t translator_webrtc_start(media_source_t source, const char *channel,
     esp_peer_default_cfg_t peer_config = {
         .rtp_cfg.audio_recv_jitter = {.cache_timeout = 200, .resend_delay = 20},
     };
-    agora_signaling_cfg_t signaling = {.bearer_token = session->session_jwt};
+    agora_signaling_cfg_t signaling = {.bearer_token = session->session_jwt, .source = source};
     esp_webrtc_cfg_t config = {
         .peer_cfg = {
             .audio_info = {.codec = ESP_PEER_AUDIO_CODEC_OPUS, .sample_rate = 48000, .channel = 1},

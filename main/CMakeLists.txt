@@ -1,8 +1,8 @@
 idf_component_register(
     SRCS "app_main.c" "app_state.c" "network.c" "session.c" "v2v_client.c"
-         "aec_processor.c"
+         "aec_processor.c" "board_audio.c" "pcm_timeline.c"
          "translation_protocol.c" "media.c" "usb_audio.c" "pcm_ring.c"
-         "usb_console.c"
+         "usb_console.c" "crash_trace.c" "display_transport.c"
          "subtitles.c"
          "usb_capture.c" "ui.c" "agora_auth.c" "agora_signaling.c" "webrtc.c"
     INCLUDE_DIRS "."
@@ -11,6 +11,13 @@ idf_component_register(
              esp_event esp_wifi esp_netif esp_http_client esp_timer esp_app_format
              nvs_flash espressif__cjson espressif__esp-sr mbedtls lwip console
              espressif__tinyusb)
+
+# Retain the panic frame before UART printing; USB CDC cannot run in panic.
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_panic_handler")
+# Override the pinned BSP's internal-RAM LCD bounce-buffer policy.
+target_link_libraries(${COMPONENT_LIB} INTERFACE
+    "-Wl,--wrap=esp_lcd_new_panel_io_spi"
+    "-Wl,--undefined=__wrap_esp_lcd_new_panel_io_spi")
 
 # Preserve the UAC component's internal stream reset before our lifecycle hooks.
 idf_component_get_property(uac_lib espressif__usb_device_uac COMPONENT_LIB)

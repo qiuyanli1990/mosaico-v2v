@@ -4,6 +4,7 @@
 #include <string.h>
 #include "cJSON.h"
 #include "pcm_ring.h"
+#include "pcm_timeline.h"
 #include "translation_protocol.h"
 
 static void test_ring(void)
@@ -45,6 +46,34 @@ static void test_ring(void)
         assert(ring.dropped == dropped);
         assert(ring.count <= ring.capacity);
     }
+}
+
+static void test_audio_timeline(void)
+{
+    int16_t storage[8] = {0};
+    pcm_timeline_t timeline = {.samples = storage, .capacity = 8};
+    int16_t first[] = {10, 20, 30, 40};
+    int16_t second[] = {50, 60};
+    int16_t output[6] = {0};
+    pcm_timeline_write(&timeline, 100, first, 4);
+    assert(pcm_timeline_read(&timeline, 99, output, 6) == 4);
+    assert(output[0] == 0 && output[1] == 10 && output[4] == 40 && output[5] == 0);
+    pcm_timeline_write(&timeline, 104, second, 2);
+    memset(output, 0, sizeof(output));
+    assert(pcm_timeline_read(&timeline, 100, output, 6) == 6);
+    assert(output[4] == 50 && output[5] == 60);
+    /* Wrap retains the latest timestamps and expires the overwritten head. */
+    pcm_timeline_write(&timeline, 106, first, 4);
+    assert(pcm_timeline_read(&timeline, 100, output, 6) == 4);
+    assert(output[0] == 0 && output[1] == 0 && output[2] == 30 && output[5] == 60);
+    pcm_timeline_write(&timeline, 1000, first, 4);
+    memset(output, 0, sizeof(output));
+    assert(pcm_timeline_read(&timeline, 100, output, 1) == 0 && output[0] == 0);
+    int16_t mixed[3];
+    int16_t left[] = {INT16_MAX, INT16_MIN, 100};
+    int16_t right[] = {100, -100, -200};
+    pcm_mix_s16(mixed, left, right, 3);
+    assert(mixed[0] == INT16_MAX && mixed[1] == INT16_MIN && mixed[2] == -100);
 }
 
 static const cJSON *field(const cJSON *object, const char *key)
@@ -140,10 +169,11 @@ static void test_channels(void)
 int main(void)
 {
     test_ring();
+    test_audio_timeline();
     test_join_contract();
     test_responses();
     test_channels();
-    puts("PASS: PCM overflow/wraparound, V2V contract, response validation, unique channel formatting");
+    puts("PASS: PCM ring/timestamp expiry, saturated mixing, V2V contract, response validation, unique channels");
     return 0;
 }
 

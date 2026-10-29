@@ -1,4 +1,5 @@
 #include "agora_signaling.h"
+#include "crash_trace.h"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -9,7 +10,10 @@
 
 #include "esp_err.h"
 #include "esp_http_client.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "sdkconfig.h"
 #ifdef CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
 #include "esp_crt_bundle.h"
@@ -36,6 +40,7 @@ typedef struct {
     char *resource_url;
     esp_peer_ice_server_cfg_t ice_server;
     bool offer_sent;
+    crash_trace_slot_t trace_slot;
 } agora_signal_t;
 
 static char *duplicate_range(const char *start, size_t size)
@@ -330,9 +335,17 @@ static int send_offer(agora_signal_t *signal,
         return ESP_PEER_ERR_INVALID_ARG;
     }
     http_response_t response = {};
+    crash_trace_mark(signal->trace_slot, CRASH_STAGE_HTTP_BEGIN, 0);
+    ESP_LOGI(TAG, "WHIP POST begin: source=%u internal_free=%u largest=%u stack_free=%u",
+             signal->trace_slot == CRASH_TRACE_SIGNAL_MIC ? 1u : 0u,
+             (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+             (unsigned)uxTaskGetStackHighWaterMark(NULL));
     esp_err_t ret = http_request("POST", signal->cfg.signal_url,
                                  signal->bearer_token, "application/sdp",
                                  message->data, message->size, &response);
+    crash_trace_mark(signal->trace_slot, CRASH_STAGE_HTTP_END,
+                     ret == ESP_OK ? (uint32_t)response.status : (uint32_t)ret);
     if (ret != ESP_OK || response.status < 200 || response.status >= 300 ||
         response.body == NULL || response.body_size == 0) {
         ESP_LOGE(TAG, "WHIP offer failed: status=%d answer_size=%u",
@@ -438,6 +451,7 @@ static int signaling_start(esp_peer_signaling_cfg_t *cfg,
         return ESP_PEER_ERR_NO_MEM;
     }
     signal->cfg = *cfg;
+    signal->trace_slot = signaling_cfg->source == 1 ? CRASH_TRACE_SIGNAL_MIC : CRASH_TRACE_SIGNAL_SPEAKER;
     signal->bearer_token = strdup(signaling_cfg->bearer_token);
     if (signal->bearer_token == NULL) {
         free(signal);

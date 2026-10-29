@@ -1,4 +1,5 @@
 #include "app_state.h"
+#include "crash_trace.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "media.h"
@@ -70,6 +71,7 @@ void app_main(void)
         degraded = true;
     }
     log_heap("Startup complete heap");
+    crash_trace_mark(CRASH_TRACE_BOOT, CRASH_STAGE_READY, degraded);
 
     if (!network_ready) {
         app_set_status(APP_ERROR, "Wi-Fi initialization failed; check UART log");

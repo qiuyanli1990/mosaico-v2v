@@ -13,6 +13,7 @@
 #include "freertos/portmacro.h"
 #include "freertos/task.h"
 #include "tusb.h"
+#include "crash_trace.h"
 #include "usb_console.h"
 
 #define LOG_CACHE_SIZE 16384
@@ -108,25 +109,25 @@ static void usb_log_task(void *arg)
 {
     (void)arg;
     char chunk[LOG_CHUNK_SIZE];
+    unsigned banner_part = 0;
     for (;;) {
+        if (atomic_exchange(&banner_pending, false)) banner_part = 0;
         bool ready = tud_cdc_n_ready(0);
         uint32_t available = ready ? tud_cdc_n_write_available(0) : 0;
         if (!ready) {
-            atomic_store(&banner_pending, true);
-        } else if (atomic_load(&banner_pending)) {
+            banner_part = 0;
+        } else if (banner_part < 2) {
             /* Send separately from the ring so overflow cannot lose the
              * reset reason before a terminal opens the runtime CDC port. */
-            int length = snprintf(chunk, sizeof(chunk),
+            int length = banner_part == 0 ? snprintf(chunk, sizeof(chunk),
                                   "\r\n--- USB_CONSOLE: boot=%08" PRIx32
                                   " reset=%s(%d) uptime=%" PRId64 "ms ---\r\n",
                                   boot_id, reset_reason_name(boot_reset_reason),
-                                  (int)boot_reset_reason, esp_timer_get_time() / 1000);
+                                  (int)boot_reset_reason, esp_timer_get_time() / 1000) :
+                         (int)crash_trace_format_previous(chunk, sizeof(chunk));
             if (length > 0 && (size_t)length < sizeof(chunk) &&
                 available >= (uint32_t)length) {
-                atomic_store(&banner_pending, false);
-                if (tud_cdc_n_write(0, chunk, length) != (uint32_t)length) {
-                    atomic_store(&banner_pending, true);
-                }
+                if (tud_cdc_n_write(0, chunk, length) == (uint32_t)length) ++banner_part;
                 tud_cdc_n_write_flush(0);
             }
         } else if (available) {
@@ -158,6 +159,7 @@ void usb_console_init(void)
 {
     boot_id = esp_random();
     boot_reset_reason = esp_reset_reason();
+    crash_trace_init(boot_id);
     previous_vprintf = esp_log_set_vprintf(usb_log_vprintf);
     xTaskCreate(usb_log_task, "usb_log", 3072, NULL, 2, NULL);
     ESP_LOGI("USB_CONSOLE", "USB CDC log cache ready");

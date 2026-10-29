@@ -258,3 +258,15 @@ bool subtitles_copy(char *out, size_t capacity)
     portEXIT_CRITICAL(&subtitle_lock);
     return present;
 }
+
+bool subtitles_copy_channel(unsigned channel, char *out, size_t capacity)
+{
+    if (channel >= SUBTITLE_CHANNELS || !out || !capacity) {
+        return false;
+    }
+    portENTER_CRITICAL(&subtitle_lock);
+    bool present = subtitle_text[channel][0] != '\0';
+    snprintf(out, capacity, "%s", subtitle_text[channel]);
+    portEXIT_CRITICAL(&subtitle_lock);
+    return present;
+}

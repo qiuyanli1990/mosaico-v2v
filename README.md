@@ -102,6 +102,14 @@ when the CDC port is opened, so the monitor can be attached after boot.
 Each CDC connection also prints a `USB_CONSOLE` banner with a boot ID, reset
 reason, and uptime. A changed boot ID indicates a device restart; the same ID
 with increasing uptime indicates a USB reconnection within the same boot.
+The next `RESET_TRACE` line reports the raw hardware reset causes and the
+previous boot's session/audio checkpoints. If the IDF panic handler was entered,
+it also includes both cores' PC, RA, SP, cause and fault address, captured before
+UART printing and replayed through CDC after reboot. This is a best-effort RTC
+record; power loss or a reset that clears RTC memory can remove it. Panic text
+itself still goes to UART0, since USB CDC requires a running scheduler.
+See [the travel reboot investigation](docs/diagnostics/travel-reboot-20261029.md)
+for the checkpoint/stage values and reproduction checks.
 
 ## Demonstration
 
@@ -144,11 +152,18 @@ Device HTTPS -> V2V Join / Query / Leave (Basic authentication)
 
 ```
 
-The decoded downlink is tapped immediately before ES8311 playback and supplied as
-the software AEC reference. The ES8311 microphone is converted 48 kHz -> 16 kHz,
-processed by ESP-SR full-duplex AEC, then converted back to 48 kHz for the USB
-microphone endpoint. This is an AEC reference tap, not a second hardware I2S
-reference channel.
+The board opens one ES8311 duplex device at fixed 48 kHz/S16/mono. A dedicated
+worker copies microphone DMA continuously, including while travel capture is
+paused. Travel UI selection routes processed PCM to one translation direction;
+it never closes/reopens the ADC or hands hardware ownership to an encoder.
+
+Both travel TTS directions enter bounded queues and one task mixes them into the
+DAC. Completed TX DMA PCM, including silence, is timestamped and matched to Mic
+DMA on the same monotonic clock for software AEC. ESP-SR processes complete 16 kHz
+frames and returns 48 kHz PCM without waiting for a reference FIFO. PC mode sends
+the reverse translated TTS to USB microphone and only its other TTS to the DAC.
+The reference uses the digital playback samples; analog/acoustic delay still
+requires hardware validation. See the [travel audio repair and checks](docs/diagnostics/travel-audio-20261028/repair.md).
 
 The input queue holds at most 100 ms. Overflow discards the oldest samples;
 underflow inserts paced silence. This bounds local input delay; it cannot prevent
@@ -182,6 +197,10 @@ Verified on macOS; touchscreen Wi-Fi changes rebuilt on 2026-10-26:
 The host test uses AddressSanitizer and UndefinedBehaviorSanitizer. It exercises
 PCM queue wraparound/overflow against a reference model, V2V JSON fields and
 token omission, malformed responses, fixed UID validation, and channel encoding.
+It also runs the actual board audio workers with DMA/RTOS shims and an identity
+DSP stub to check timestamp expiry, partial/missing reference, Mic routing,
+direction changes, slot extraction, saturated mixing, write failure and cancel.
+These shims do not measure ESP-SR acoustic echo cancellation quality.
 
 Hardware/service acceptance must still verify:
 

@@ -1,69 +1,64 @@
 #include "usb_capture.h"
 #include <stdatomic.h>
 #include <string.h>
-#include "esp_attr.h"
+#include "board_audio.h"
 #include "esp_log.h"
 #include "esp_timer.h"
-#include "esp_codec_dev.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "usb_audio.h"
-#include "pcm_ring.h"
-#include "aec_processor.h"
-
-static const char *TAG = "USB_CAPTURE";
 
 static atomic_bool started[2];
 static uint64_t samples_read[2];
 static int64_t next_frame_us[2];
-static esp_codec_dev_handle_t microphone;
-static bool microphone_open;
-/* esp_codec_dev_read copies from the I2S driver's internal DMA buffers. */
-static EXT_RAM_BSS_ATTR int16_t microphone_frame[4800];
-static EXT_RAM_BSS_ATTR int16_t portable_mic_samples[9600];
-static pcm_ring_t portable_mic_ring = {
-    .samples = portable_mic_samples, .capacity = 9600
-};
-static portMUX_TYPE portable_mic_lock = portMUX_INITIALIZER_UNLOCKED;
 static atomic_bool portable_mode;
+static atomic_int portable_input = -1;
+static atomic_bool enabled[2];
+static atomic_uint routing_revision;
+static uint64_t valid_samples[2], silent_samples[2];
+static int64_t next_metrics_us[2];
+
+static void update_route(void)
+{
+    unsigned revision;
+    do {
+        revision = atomic_load(&routing_revision);
+        int selected = atomic_load(&portable_mode) ? atomic_load(&portable_input) : 1;
+        if (selected >= 0 && !atomic_load(&enabled[selected])) selected = -1;
+        board_audio_set_route(selected);
+        /* UI turn changes and session enable/disable run on different tasks.
+         * Reapply if a concurrent setter overtook this snapshot. */
+    } while (revision != atomic_load(&routing_revision));
+}
 
 void usb_capture_set_portable_mode(bool portable)
 {
     atomic_store(&portable_mode, portable);
-    portENTER_CRITICAL(&portable_mic_lock);
-    pcm_ring_reset(&portable_mic_ring);
-    portEXIT_CRITICAL(&portable_mic_lock);
+    atomic_store(&portable_input, -1);
+    atomic_fetch_add(&routing_revision, 1);
+    update_route();
 }
 
-void usb_capture_set_microphone(esp_codec_dev_handle_t handle)
+void usb_capture_set_portable_input(int source)
 {
-    microphone = handle;
+    if (source < 0 || source > 1) source = -1;
+    atomic_store(&portable_input, source);
+    atomic_fetch_add(&routing_revision, 1);
+    update_route();
+    ESP_LOGI("USB_CAPTURE", "Travel send route=%d (ADC/AEC continue running)", source);
 }
 
-static bool open_microphone(void)
+void usb_capture_set_enabled(unsigned source, bool allow)
 {
-    if (!microphone) {
-        return false;
-    }
-    esp_codec_dev_sample_info_t info = {
-        .sample_rate = 48000,
-        .bits_per_sample = 16,
-        // The ES8311/BSP voice path uses the ADC's single selected slot.
-        .channel = 1,
-        .channel_mask = 0,
-    };
-    int result = esp_codec_dev_open(microphone, &info);
-    if (result != ESP_CODEC_DEV_OK) {
-        ESP_LOGE(TAG, "Open onboard microphone failed: %d", result);
-        return false;
-    }
-    result = esp_codec_dev_set_in_gain(microphone, 30.0f);
-    if (result != ESP_CODEC_DEV_OK) {
-        ESP_LOGW(TAG, "Set onboard microphone gain failed: %d", result);
-    }
-    microphone_open = true;
-    ESP_LOGI(TAG, "Onboard microphone opened: 48 kHz, 16-bit, mono, gain 30 dB");
-    return true;
+    if (source > 1) return;
+    atomic_store(&enabled[source], allow);
+    atomic_fetch_add(&routing_revision, 1);
+    update_route();
+}
+
+unsigned usb_capture_get_portable_level(void)
+{
+    return board_audio_input_level();
 }
 
 static esp_capture_err_t source_open(esp_capture_audio_src_if_t *src)
@@ -73,7 +68,7 @@ static esp_capture_err_t source_open(esp_capture_audio_src_if_t *src)
 }
 
 static esp_capture_err_t source_codecs(esp_capture_audio_src_if_t *src,
-                                     const esp_capture_format_id_t **codecs, uint8_t *count)
+                                      const esp_capture_format_id_t **codecs, uint8_t *count)
 {
     (void)src;
     static const esp_capture_format_id_t pcm = ESP_CAPTURE_FMT_ID_PCM;
@@ -83,173 +78,107 @@ static esp_capture_err_t source_codecs(esp_capture_audio_src_if_t *src,
 }
 
 static esp_capture_err_t source_caps(esp_capture_audio_src_if_t *src,
-                                   esp_capture_audio_info_t *requested,
-                                   esp_capture_audio_info_t *actual)
+                                    esp_capture_audio_info_t *requested,
+                                    esp_capture_audio_info_t *actual)
 {
     (void)src;
-    if (requested->format_id != ESP_CAPTURE_FMT_ID_PCM) {
-        return ESP_CAPTURE_ERR_NOT_SUPPORTED;
-    }
+    if (requested->format_id != ESP_CAPTURE_FMT_ID_PCM) return ESP_CAPTURE_ERR_NOT_SUPPORTED;
     *actual = (esp_capture_audio_info_t) {
-        .format_id = ESP_CAPTURE_FMT_ID_PCM,
-        .sample_rate = 48000,
-        .channel = 1,
-        .bits_per_sample = 16,
+        .format_id = ESP_CAPTURE_FMT_ID_PCM, .sample_rate = BOARD_AUDIO_RATE,
+        .channel = 1, .bits_per_sample = 16,
     };
     return ESP_CAPTURE_ERR_OK;
 }
 
 static esp_capture_err_t source_fixed(esp_capture_audio_src_if_t *src,
-                                    const esp_capture_audio_info_t *caps)
+                                     const esp_capture_audio_info_t *caps)
 {
     (void)src;
-    return caps->format_id == ESP_CAPTURE_FMT_ID_PCM && caps->sample_rate == 48000 &&
+    return caps->format_id == ESP_CAPTURE_FMT_ID_PCM && caps->sample_rate == BOARD_AUDIO_RATE &&
            caps->channel == 1 && caps->bits_per_sample == 16 ?
            ESP_CAPTURE_ERR_OK : ESP_CAPTURE_ERR_NOT_SUPPORTED;
 }
 
-static bool source_is_microphone(esp_capture_audio_src_if_t *src);
+static unsigned source_index(esp_capture_audio_src_if_t *src)
+{
+    return src == usb_capture_source(USB_CAPTURE_SOURCE_MICROPHONE) ? 1 : 0;
+}
 
 static esp_capture_err_t source_start(esp_capture_audio_src_if_t *src)
 {
-    unsigned index = source_is_microphone(src) ? 1 : 0;
+    unsigned index = source_index(src);
     samples_read[index] = 0;
+    valid_samples[index] = silent_samples[index] = 0;
+    next_metrics_us[index] = esp_timer_get_time() + 10000000;
     next_frame_us[index] = esp_timer_get_time();
-    bool portable = atomic_load(&portable_mode);
-    if ((portable && index == 0) || (!portable && index == 1)) {
-        aec_processor_reset();
-        if (!open_microphone()) {
-            return ESP_CAPTURE_ERR_NOT_SUPPORTED;
-        }
-        if (portable) {
-            portENTER_CRITICAL(&portable_mic_lock);
-            pcm_ring_reset(&portable_mic_ring);
-            portEXIT_CRITICAL(&portable_mic_lock);
-        }
-    }
-    if (portable) {
-        ESP_LOGI(TAG, "Capture source: onboard microphone with AEC (%s channel)",
-                 index == 0 ? "speaker" : "mic");
-    } else if (index == 1) {
-        ESP_LOGI(TAG, "Capture source: onboard microphone with AEC");
-    } else {
-        ESP_LOGI(TAG, "Capture source: USB speaker audio");
-    }
     atomic_store(&started[index], true);
     return ESP_CAPTURE_ERR_OK;
 }
 
-static bool source_is_microphone(esp_capture_audio_src_if_t *src)
-{
-    return src == usb_capture_source(USB_CAPTURE_SOURCE_MICROPHONE);
-}
-
 static esp_capture_err_t source_read(esp_capture_audio_src_if_t *src,
-                                   esp_capture_stream_frame_t *frame)
+                                    esp_capture_stream_frame_t *frame)
 {
-    if (!frame || !frame->data || frame->size <= 0 || frame->size % 2) {
+    if (!frame || !frame->data || frame->size <= 0 || frame->size % sizeof(int16_t)) {
         return ESP_CAPTURE_ERR_INVALID_ARG;
     }
-    unsigned index = source_is_microphone(src) ? 1 : 0;
+    unsigned index = source_index(src);
     size_t samples = frame->size / sizeof(int16_t);
-    if (samples > sizeof(microphone_frame) / sizeof(microphone_frame[0])) {
-        return ESP_CAPTURE_ERR_NOT_SUPPORTED;
-    }
-    int64_t duration_us = samples * 1000000ULL / 48000;
+    if (samples > 4800) return ESP_CAPTURE_ERR_NOT_SUPPORTED;
+    int64_t duration_us = samples * 1000000ULL / BOARD_AUDIO_RATE;
     next_frame_us[index] += duration_us;
-    /* Keep the capture pipeline paced and avoid flooding Opus on USB underflow. */
+    /* One absolute sample clock for both live PCM and intentional silence.
+     * Do not add a second notification wait or reset the clock after every read. */
     while (atomic_load(&started[index])) {
         int64_t remaining = next_frame_us[index] - esp_timer_get_time();
-        if (remaining <= 0) {
-            break;
-        }
-        uint32_t wait_ms = remaining / 1000;
-        if (wait_ms > 10) {
-            wait_ms = 10;
-        }
-        vTaskDelay(pdMS_TO_TICKS(wait_ms ? wait_ms : 1));
+        if (remaining <= 0) break;
+        vTaskDelay(pdMS_TO_TICKS(remaining > 10000 ? 10 : 1));
     }
-    if (!atomic_load(&started[index])) {
-        return ESP_CAPTURE_ERR_INVALID_STATE;
-    }
+    if (!atomic_load(&started[index])) return ESP_CAPTURE_ERR_INVALID_STATE;
+
+    size_t read = 0;
     bool portable = atomic_load(&portable_mode);
-    if (portable && index == 1) {
-        size_t read = 0;
-        portENTER_CRITICAL(&portable_mic_lock);
-        read = pcm_ring_read(&portable_mic_ring, (int16_t *)frame->data, samples);
-        portEXIT_CRITICAL(&portable_mic_lock);
-        memset(frame->data + read * sizeof(int16_t), 0,
-               (samples - read) * sizeof(int16_t));
-    } else if (index == 1 || portable) {
-        if (!microphone) {
-            return ESP_CAPTURE_ERR_NOT_SUPPORTED;
+    if (atomic_load(&enabled[index])) {
+        if (portable || index == 1) {
+            /* Only this copy is direction gated. Hardware capture and AEC
+             * never wait for an encoder, network connection or UI selection. */
+            read = board_audio_read(index, (int16_t *)frame->data, samples, 40);
+        } else if (usb_audio_is_mounted()) {
+            read = usb_audio_read((int16_t *)frame->data, samples);
         }
-        if (!microphone_open) {
-            if (!open_microphone()) {
-                return ESP_CAPTURE_ERR_INTERNAL;
-            }
-        }
-        int result = esp_codec_dev_read(microphone, frame->data,
-                                        (int)(samples * sizeof(int16_t)));
-        if (result != ESP_CODEC_DEV_OK) {
-            ESP_LOGE(TAG, "Read onboard microphone failed: %d", result);
-            return ESP_CAPTURE_ERR_INTERNAL;
-        }
-        aec_processor_feed_microphone_48k((const int16_t *)frame->data, samples);
-        aec_processor_read_microphone_48k((int16_t *)frame->data, samples);
-        if (portable) {
-            portENTER_CRITICAL(&portable_mic_lock);
-            pcm_ring_write(&portable_mic_ring, (const int16_t *)frame->data, samples);
-            portEXIT_CRITICAL(&portable_mic_lock);
-        }
-        frame->pts = samples_read[index] * 1000 / 48000;
-        samples_read[index] += samples;
-        return ESP_CAPTURE_ERR_OK;
     }
-    if (!usb_audio_is_mounted()) {
-        memset(frame->data, 0, samples * sizeof(int16_t));
-    } else {
-        size_t read = usb_audio_read((int16_t *)frame->data, samples);
-        memset(frame->data + read * sizeof(int16_t), 0,
-               (samples - read) * sizeof(int16_t));
+    memset(frame->data + read * sizeof(int16_t), 0, (samples - read) * sizeof(int16_t));
+    valid_samples[index] += read;
+    silent_samples[index] += samples - read;
+    int64_t now = esp_timer_get_time();
+    if (now >= next_metrics_us[index]) {
+        ESP_LOGI("USB_CAPTURE", "Encoder source=%u PCM samples=%llu silence=%llu selected=%d enabled=%d",
+                 index, (unsigned long long)valid_samples[index], (unsigned long long)silent_samples[index],
+                 portable ? atomic_load(&portable_input) : 1, atomic_load(&enabled[index]));
+        next_metrics_us[index] = now + 10000000;
     }
     if (esp_timer_get_time() - next_frame_us[index] > duration_us * 2) {
         next_frame_us[index] = esp_timer_get_time();
     }
-    frame->pts = samples_read[index] * 1000 / 48000;
+    frame->pts = samples_read[index] * 1000 / BOARD_AUDIO_RATE;
     samples_read[index] += samples;
     return ESP_CAPTURE_ERR_OK;
 }
 
 static esp_capture_err_t source_stop(esp_capture_audio_src_if_t *src)
 {
-    (void)src;
-    unsigned index = source_is_microphone(src) ? 1 : 0;
-    atomic_store(&started[index], false);
-    bool portable = atomic_load(&portable_mode);
-    if (((portable && index == 0) || (!portable && index == 1)) && microphone_open) {
-        esp_codec_dev_close(microphone);
-        microphone_open = false;
-    }
-    if ((portable && index == 0) || (!portable && index == 1)) {
-        aec_processor_reset();
-    }
+    atomic_store(&started[source_index(src)], false);
     return ESP_CAPTURE_ERR_OK;
 }
 
-esp_capture_audio_src_if_t *usb_capture_source(usb_capture_source_id_t source_id)
+esp_capture_audio_src_if_t *usb_capture_source(usb_capture_source_id_t id)
 {
     static esp_capture_audio_src_if_t sources[] = {
-        {
-            .open = source_open, .close = source_stop, .start = source_start, .stop = source_stop,
-            .get_support_codecs = source_codecs, .set_fixed_caps = source_fixed,
-            .negotiate_caps = source_caps, .read_frame = source_read,
-        },
-        {
-            .open = source_open, .close = source_stop, .start = source_start, .stop = source_stop,
-            .get_support_codecs = source_codecs, .set_fixed_caps = source_fixed,
-            .negotiate_caps = source_caps, .read_frame = source_read,
-        },
+        {.open = source_open, .close = source_stop, .start = source_start, .stop = source_stop,
+         .get_support_codecs = source_codecs, .set_fixed_caps = source_fixed,
+         .negotiate_caps = source_caps, .read_frame = source_read},
+        {.open = source_open, .close = source_stop, .start = source_start, .stop = source_stop,
+         .get_support_codecs = source_codecs, .set_fixed_caps = source_fixed,
+         .negotiate_caps = source_caps, .read_frame = source_read},
     };
-    return source_id <= USB_CAPTURE_SOURCE_MICROPHONE ? &sources[source_id] : NULL;
+    return id <= USB_CAPTURE_SOURCE_MICROPHONE ? &sources[id] : NULL;
 }

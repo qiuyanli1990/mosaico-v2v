@@ -3,6 +3,15 @@ menu "Mosaico Translator"
         bool
         default y if IDF_TARGET_ESP32S31
 
+    config TRANSLATOR_AEC_REF_DELAY_MS
+        int "DAC to microphone reference delay (ms)"
+        range 0 100
+        default 0
+        help
+            Additional analog/acoustic delay after completed I2S TX samples.
+            Mic and actual DAC PCM are paired on their DMA sample timestamps.
+            Calibrate this only from a simultaneous raw Mic / Ref recording.
+
     config TRANSLATOR_WIFI_SSID
         string "Wi-Fi SSID"
         default ""
