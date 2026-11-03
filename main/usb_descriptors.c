@@ -25,7 +25,7 @@ static tusb_desc_device_t const device_descriptor = {
     .bMaxPacketSize0 = CFG_TUD_ENDPOINT0_SIZE,
     .idVendor = DEVICE_VID,
     .idProduct = DEVICE_PID,
-    .bcdDevice = 0x0102,
+    .bcdDevice = MOSAICO_USB_DEVICE_REVISION,
     .iManufacturer = 1,
     .iProduct = 2,
     .iSerialNumber = 3,
@@ -58,11 +58,13 @@ static uint8_t const full_speed_configuration[] = {
 static uint8_t named_configuration[CONFIG_TOTAL_LEN];
 static uint8_t other_speed_configuration[CONFIG_TOTAL_LEN];
 
-static void copy_named_configuration(uint8_t *out, const uint8_t *source, uint8_t type)
+static void copy_named_configuration(uint8_t *out, const uint8_t *source, uint8_t type,
+                                     bool high_speed)
 {
     memcpy(out, source, CONFIG_TOTAL_LEN);
     out[1] = type;
     bool audio_control = false;
+    bool speaker_stream = false;
     /* Name the UAC entities too: hosts can use iTerminal/iFeature for endpoint names. */
     for (size_t offset = 0; offset + 2 <= CONFIG_TOTAL_LEN;) {
         uint8_t *descriptor = out + offset;
@@ -70,12 +72,18 @@ static void copy_named_configuration(uint8_t *out, const uint8_t *source, uint8_
         if (length < 2 || offset + length > CONFIG_TOTAL_LEN) break;
         if (descriptor[1] == TUSB_DESC_INTERFACE && length >= 9) {
             audio_control = descriptor[5] == TUSB_CLASS_AUDIO && descriptor[6] == AUDIO_SUBCLASS_CONTROL;
+            speaker_stream = descriptor[2] == ITF_NUM_AUDIO_STREAMING_SPK;
         } else if (audio_control && descriptor[1] == TUSB_DESC_CS_INTERFACE && length >= 4 &&
                    (descriptor[2] == AUDIO_CS_AC_INTERFACE_INPUT_TERMINAL ||
                     descriptor[2] == AUDIO_CS_AC_INTERFACE_OUTPUT_TERMINAL ||
                     descriptor[2] == AUDIO_CS_AC_INTERFACE_FEATURE_UNIT)) {
             switch (descriptor[3]) {
             case UAC2_ENTITY_SPK_INPUT_TERMINAL:
+                /* Two physical channels with explicit front-left/front-right positions. */
+                descriptor[9] = AUDIO_CHANNEL_CONFIG_FRONT_LEFT | AUDIO_CHANNEL_CONFIG_FRONT_RIGHT;
+                descriptor[10] = descriptor[11] = descriptor[12] = 0;
+                descriptor[length - 1] = 5;
+                break;
             case UAC2_ENTITY_SPK_FEATURE_UNIT:
             case UAC2_ENTITY_SPK_OUTPUT_TERMINAL:
                 descriptor[length - 1] = 5;
@@ -86,6 +94,30 @@ static void copy_named_configuration(uint8_t *out, const uint8_t *source, uint8_
                 descriptor[length - 1] = 6;
                 break;
             }
+        } else if (speaker_stream && descriptor[1] == TUSB_DESC_CS_INTERFACE &&
+                   descriptor[2] == AUDIO_CS_AS_INTERFACE_AS_GENERAL && length >= 16) {
+            descriptor[11] = AUDIO_CHANNEL_CONFIG_FRONT_LEFT | AUDIO_CHANNEL_CONFIG_FRONT_RIGHT;
+            descriptor[12] = descriptor[13] = descriptor[14] = 0;
+        } else if (descriptor[1] == TUSB_DESC_ENDPOINT && length >= 7) {
+            unsigned packet_size = descriptor[4] | ((unsigned)descriptor[5] << 8);
+            if (descriptor[2] == AUDIO_OUT_EP) {
+                /* HS OUT: six stereo frames per microframe, plus one for feedback drift.
+                 * Keep the component's millisecond-sized FIFO and callback buffers. */
+                packet_size = (CONFIG_UAC_SAMPLE_RATE / (high_speed ? 8000 : 1000) + 1) *
+                              CONFIG_UAC_SPEAKER_CHANNEL_NUM * CONFIG_UAC_BYTES_PER_SAMPLE;
+                descriptor[6] = 1;
+            } else if (descriptor[2] == AUDIO_IN_EP) {
+                /* MIC remains on a 1 ms cadence; it is mono in this application. */
+                descriptor[6] = high_speed ? 4 : 1;
+            } else if (descriptor[2] == AUDIO_FB_EP) {
+                packet_size = !high_speed && CONFIG_UAC_SUPPORT_MACOS ? 3 : 4;
+                /* Feedback has its own 1 ms cadence, independent of HS OUT.
+                 * Match TinyUSB's speaker reference and allow the DWC2 retry
+                 * window to span a complete host feedback polling interval. */
+                descriptor[6] = high_speed ? 4 : 1;
+            }
+            descriptor[4] = packet_size & 255;
+            descriptor[5] = packet_size >> 8;
         }
         offset += length;
     }
@@ -104,19 +136,35 @@ uint8_t const *tud_descriptor_device_qualifier_cb(void)
 uint8_t const *tud_descriptor_configuration_cb(uint8_t index)
 {
     (void)index;
-    const uint8_t *configuration = tud_speed_get() == TUSB_SPEED_HIGH
+    bool high_speed = tud_speed_get() == TUSB_SPEED_HIGH;
+    const uint8_t *configuration = high_speed
         ? high_speed_configuration : full_speed_configuration;
-    copy_named_configuration(named_configuration, configuration, TUSB_DESC_CONFIGURATION);
+    copy_named_configuration(named_configuration, configuration, TUSB_DESC_CONFIGURATION, high_speed);
     return named_configuration;
 }
 
 uint8_t const *tud_descriptor_other_speed_configuration_cb(uint8_t index)
 {
     (void)index;
-    const uint8_t *configuration = tud_speed_get() == TUSB_SPEED_HIGH
-        ? full_speed_configuration : high_speed_configuration;
-    copy_named_configuration(other_speed_configuration, configuration, TUSB_DESC_OTHER_SPEED_CONFIG);
+    bool high_speed = tud_speed_get() != TUSB_SPEED_HIGH;
+    const uint8_t *configuration = high_speed
+        ? high_speed_configuration : full_speed_configuration;
+    copy_named_configuration(other_speed_configuration, configuration, TUSB_DESC_OTHER_SPEED_CONFIG,
+                             high_speed);
     return other_speed_configuration;
+}
+
+void tud_audio_feedback_params_cb(uint8_t func_id, uint8_t alt_itf,
+                                 audio_feedback_params_t *params)
+{
+    (void)alt_itf;
+    bool high_speed = tud_speed_get() == TUSB_SPEED_HIGH;
+    params->sample_freq = CONFIG_UAC_SAMPLE_RATE;
+    params->method = high_speed ? AUDIO_FEEDBACK_METHOD_DISABLED : AUDIO_FEEDBACK_METHOD_FIFO_COUNT;
+    /* HS uses explicit, fixed 16.16 feedback: 48 kHz / 8000 = 0x00060000.
+     * Seed it when the stream opens instead of waiting for the first OUT packet. */
+    tud_audio_n_fb_set(func_id, ((uint32_t)CONFIG_UAC_SAMPLE_RATE << 16) /
+                              (high_speed ? 8000 : 1000));
 }
 
 uint16_t const *tud_descriptor_string_cb(uint8_t index, uint16_t langid)

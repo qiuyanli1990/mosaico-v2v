@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "esp_attr.h"
+#include "esp_app_desc.h"
 #include "esp_log.h"
 #include "esp_random.h"
 #include "esp_system.h"
@@ -15,6 +16,8 @@
 #include "tusb.h"
 #include "crash_trace.h"
 #include "usb_console.h"
+#include "usb_audio.h"
+#include "usb_descriptors.h"
 
 #define LOG_CACHE_SIZE 16384
 #define LOG_CHUNK_SIZE 512
@@ -110,7 +113,14 @@ static void usb_log_task(void *arg)
     (void)arg;
     char chunk[LOG_CHUNK_SIZE];
     unsigned banner_part = 0;
+    int64_t last_diag_us = 0;
+    const esp_app_desc_t *app = esp_app_get_description();
     for (;;) {
+        int64_t now = esp_timer_get_time();
+        if (now - last_diag_us >= 5000000) {
+            usb_audio_log_diagnostics();
+            last_diag_us = now;
+        }
         if (atomic_exchange(&banner_pending, false)) banner_part = 0;
         bool ready = tud_cdc_n_ready(0);
         uint32_t available = ready ? tud_cdc_n_write_available(0) : 0;
@@ -121,9 +131,14 @@ static void usb_log_task(void *arg)
              * reset reason before a terminal opens the runtime CDC port. */
             int length = banner_part == 0 ? snprintf(chunk, sizeof(chunk),
                                   "\r\n--- USB_CONSOLE: boot=%08" PRIx32
-                                  " reset=%s(%d) uptime=%" PRId64 "ms ---\r\n",
+                                  " reset=%s(%d) uptime=%" PRId64 "ms"
+                                  " version=%s rev=%04x profile=" MOSAICO_USB_AUDIO_PROFILE
+                                  " elf=%02x%02x%02x%02x ---\r\n",
                                   boot_id, reset_reason_name(boot_reset_reason),
-                                  (int)boot_reset_reason, esp_timer_get_time() / 1000) :
+                                  (int)boot_reset_reason, esp_timer_get_time() / 1000,
+                                  app->version, MOSAICO_USB_DEVICE_REVISION,
+                                  app->app_elf_sha256[0], app->app_elf_sha256[1],
+                                  app->app_elf_sha256[2], app->app_elf_sha256[3]) :
                          (int)crash_trace_format_previous(chunk, sizeof(chunk));
             if (length > 0 && (size_t)length < sizeof(chunk) &&
                 available >= (uint32_t)length) {

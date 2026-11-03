@@ -80,10 +80,34 @@ and is applied when the slider is released. It starts at 80% after a reboot.
 All pages use the same cream, mint and pink background with rounded cards.
 
 USB product, audio control/streaming interfaces, terminals and feature units all
-use the name `mosaico`. USB audio endpoints, channel formats and the CDC console
-are unchanged. The device revision is now `0x0102`; reconnect after flashing so the host reads
-the descriptors again. Actual name presentation depends on the host's USB audio
-driver and cached device metadata and still needs verification on the Computer.
+use the name `mosaico`. The device revision is `0x0105`; disconnect and reconnect
+after flashing so the host reads the updated descriptors. Actual name presentation
+depends on the host's USB audio driver and cached device metadata.
+
+The Apple-host compatibility configuration separates the two audio directions:
+
+| Endpoint | High Speed (480 Mb/s) | Full Speed (12 Mb/s) |
+| --- | --- | --- |
+| Speaker OUT, host to Mosaico | 125 us (`bInterval=1`), max 28 bytes | 1 ms (`bInterval=1`), max 196 bytes |
+| Microphone IN, Mosaico to host | 1 ms (`bInterval=4`), max 98 bytes | 1 ms (`bInterval=1`), max 98 bytes |
+| Explicit feedback IN | 1 ms (`bInterval=4`), 4-byte 16.16, fixed `0x00060000` at 48 kHz | 1 ms (`bInterval=1`), 3-byte 10.14 on macOS, FIFO feedback |
+
+The microphone is mono, so its maximum packet is 98 bytes; the speaker is stereo
+with explicit FL/FR channel positions. Both audio streaming interfaces are counted
+in the TinyUSB configuration. The UAC component's millisecond-sized software
+buffers are retained; they must not shrink with the HS speaker's wire packet.
+`CONFIG_UAC_SPK_INTERVAL_MS=10` controls component buffering, not USB `bInterval`.
+Descriptor and feedback tests cover these settings. The user confirmed that
+revision `0x0105`, with its 1 ms HS feedback cadence, fixes the reported Media
+failure on the affected M1 Mac running macOS 26.7.1. See the
+[investigation and validation record](docs/diagnostics/media-usb-mac-20261103.md).
+
+The pinned TinyUSB audio driver is compiled through a checked build-directory
+overlay. Feedback starts after its rate and FS/HS format are initialized; opening
+the separate microphone interface does not restart speaker feedback. Empty OUT
+packets skip the FIFO write but still rearm reception, so a host's zero-length
+isochronous packet cannot leave the speaker endpoint without a pending receive.
+Managed source files remain untouched.
 
 ## Build
 
@@ -161,6 +185,13 @@ when the CDC port is opened, so the monitor can be attached after boot.
 Each CDC connection also prints a `USB_CONSOLE` banner with a boot ID, reset
 reason, and uptime. A changed boot ID indicates a device restart; the same ID
 with increasing uptime indicates a USB reconnection within the same boot.
+The banner also includes the application version, ELF hash prefix, USB
+revision and `profile=hs-feedback-1ms-v3` so a test log identifies its firmware.
+`USB_DIAG` records print every five seconds, including before translation starts.
+They show speaker/microphone alternate settings, raw OUT completions/bytes,
+zero-length packets, transfer/rearm failures, feedback value/length and delivery
+to the application. `nonzero` counts nonzero mono samples before mute/forwarding;
+it is cumulative, so compare successive records.
 The next `RESET_TRACE` line reports the raw hardware reset causes and the
 previous boot's session/audio checkpoints. If the IDF panic handler was entered,
 it also includes both cores' PC, RA, SP, cause and fault address, captured before
@@ -281,6 +312,9 @@ Voice tests cover target-language catalogs, selected voices in both translation
 directions, exactly one provider prefix and unsupported targets without a voice
 ID. USB descriptor tests call the actual callbacks at both speeds, checking all
 speaker/mic names while comparing the audio and CDC topology with the original.
+The real TinyUSB audio driver is also exercised with a simulated USB controller:
+first feedback at both speeds, repeated stream open/close, independent microphone
+switching, zero-length OUT rearming and transfer-error diagnostics.
 
 `python3 scripts/test_ui.py` builds the UI harness with ASan/UBSan and renders
 the pages to `build/ui-preview-v6/`. Open `v6-overview.png` for all rendered page
@@ -290,9 +324,24 @@ components installed by the firmware build. The additional LVGL page storage
 is allocated in PSRAM to preserve internal DMA memory; v6 adds a third 64 KiB
 pool for the extra mode page and menu/list headroom.
 
-Hardware/service acceptance must still verify:
+For revision `0x0105` (`profile=hs-feedback-1ms-v3`), the user confirmed on
+2026-11-03 that the reported Media failure on M1/macOS 26.7.1 is fixed.
+Host regression tests and the ESP32-S31 firmware build also passed.
+
+Further hardware/service acceptance and USB regression checks:
 
 - UAC enumeration, stereo PCM delivery and unplug/sleep/replug on macOS.
+- On an affected Mac, verify `UsbLinkSpeed=480000000` and device revision `0x0105`,
+  then play continuous speech for at least 30 seconds. `USB input bytes` should
+  increase by about 1,920,000 per 10 seconds and encoder source 0 should consume
+  about 480,000 PCM samples per 10 seconds. These are cumulative counters; compare
+  successive records. Check host mute/routing if bytes advance but PCM does not.
+- Record `USB_DIAG` while continuous speech plays. Over a five-second window,
+  raw OUT and APP byte deltas should each approach 960,000. At HS feedback must
+  show `value=00060000 len=4` with advancing successful feedback completions
+  (`packets - err`); packet counts alone include failed transfers. If OUT bytes
+  advance but APP bytes stop, investigate the UAC worker; if both stop, inspect
+  alternate settings, zero packets, feedback progress and submit failures.
 - Mosaico board revision, PSRAM configuration, touch, and ES8311 playback.
 - Touchscreen Wi-Fi scanning, keyboard entry, NVS persistence and reboot reconnect.
 - Home battery readings/charging state, UTC+8 clock, brightness changes and

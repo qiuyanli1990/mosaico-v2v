@@ -101,6 +101,27 @@ def main():
             str(ROOT / "tests/test_usb_descriptors.c"), "-o", usb_binary,
         ], check=True)
         subprocess.run([usb_binary], check=True)
+        overlay = usb_shims / "audio_device.c"
+        subprocess.run([
+            "python3", str(ROOT / "scripts/prepare_tinyusb_audio.py"),
+            str(ROOT / "managed_components/espressif__tinyusb/src/class/audio/audio_device.c"),
+            str(overlay),
+        ], check=True)
+        (usb_shims / "esp_timer.h").write_text("#include <stdint.h>\nint64_t esp_timer_get_time(void);\n")
+        driver_binary = str(Path(directory) / "test_usb_audio_driver")
+        subprocess.run([
+            "cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-g",
+            "-fsanitize=address,undefined", '-DCFG_TUSB_CONFIG_FILE="usb_config.h"',
+            "-I", str(usb_shims), "-I", str(ROOT / "tests"), "-I", str(ROOT / "main"),
+            "-I", str(ROOT / "managed_components/espressif__tinyusb/src"),
+            "-I", str(ROOT / "managed_components/espressif__tinyusb/src/class/audio"),
+            "-I", str(ROOT / "managed_components/espressif__usb_device_uac/tusb_uac"),
+            str(ROOT / "tests/test_usb_audio_driver.c"), str(overlay),
+            str(ROOT / "main/usb_descriptors.c"), str(ROOT / "main/usb_uac_trace.c"),
+            str(ROOT / "managed_components/espressif__tinyusb/src/common/tusb_fifo.c"),
+            "-o", driver_binary,
+        ], check=True)
+        subprocess.run([driver_binary], check=True)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 #include "usb_audio.h"
 #include "usb_descriptors.h"
+#include "usb_uac_trace.h"
+#include <inttypes.h>
 #include <string.h>
 #include "esp_attr.h"
 #include "esp_log.h"
@@ -24,6 +26,7 @@ static usb_audio_stats_t state = {.host_volume = 100};
 static bool speaker_input_enabled;
 static bool microphone_output_enabled;
 static int64_t last_packet_us;
+static uint64_t received_nonzero_samples;
 
 /* Namespaced by main/CMakeLists.txt when the UAC component owns USB setup. */
 #if !CONFIG_USB_DEVICE_UAC_AS_PART
@@ -38,6 +41,7 @@ static esp_err_t receive_audio(uint8_t *data, size_t length, void *ctx)
     (void)ctx;
     int16_t mono[256];
     unsigned peak = 0;
+    size_t nonzero = 0;
     size_t frames = length / (2 * sizeof(int16_t));
     for (size_t offset = 0; offset < frames;) {
         size_t count = frames - offset;
@@ -49,6 +53,7 @@ static esp_err_t receive_audio(uint8_t *data, size_t length, void *ctx)
             int16_t left = (int16_t)((uint16_t)data[at] | ((uint16_t)data[at + 1] << 8));
             int16_t right = (int16_t)((uint16_t)data[at + 2] | ((uint16_t)data[at + 3] << 8));
             mono[i] = ((int32_t)left + right) / 2;
+            nonzero += mono[i] != 0;
             unsigned magnitude = mono[i] < 0 ? -(int32_t)mono[i] : mono[i];
             if (magnitude > peak) {
                 peak = magnitude;
@@ -64,6 +69,7 @@ static esp_err_t receive_audio(uint8_t *data, size_t length, void *ctx)
     int64_t now = esp_timer_get_time();
     portENTER_CRITICAL(&input_lock);
     state.bytes_received += length;
+    received_nonzero_samples += nonzero;
     state.level = peak * 100 / 32768;
     last_packet_us = now;
     portEXIT_CRITICAL(&input_lock);
@@ -200,8 +206,49 @@ void usb_audio_get_stats(usb_audio_stats_t *stats)
     portEXIT_CRITICAL(&input_lock);
 }
 
+void usb_audio_log_diagnostics(void)
+{
+    static uint32_t previous_out_bytes;
+    static uint64_t previous_app_bytes;
+    static int64_t previous_us;
+    usb_uac_trace_t trace;
+    usb_uac_trace_get(&trace);
+    usb_audio_stats_t stats;
+    usb_audio_get_stats(&stats);
+    portENTER_CRITICAL(&input_lock);
+    bool forwarding = speaker_input_enabled;
+    uint64_t nonzero = received_nonzero_samples;
+    portEXIT_CRITICAL(&input_lock);
+    int64_t now = esp_timer_get_time();
+    int64_t age_ms = trace.out_packets ?
+        (int64_t)((uint32_t)((uint32_t)now - trace.out_last_us) / 1000) : -1;
+    const char *speed = tud_speed_get() == TUSB_SPEED_HIGH ? "HS" :
+                        tud_speed_get() == TUSB_SPEED_FULL ? "FS" : "none";
+    ESP_LOGI("USB_DIAG", "rev=%04x speed=%s mounted=%d alt=%" PRIu32 "/%" PRIu32
+             " changes=%" PRIu32 " mute=%d forward=%d age_ms=%" PRId64
+             " level=%u queued=%u",
+             MOSAICO_USB_DEVICE_REVISION, speed, stats.mounted, trace.speaker_alt,
+             trace.mic_alt, trace.changes, stats.host_muted, forwarding, age_ms,
+             stats.level, (unsigned)stats.buffered_samples);
+    ESP_LOGI("USB_DIAG", "window_ms=%" PRId64 " OUT packets=%" PRIu32
+             " bytes=%" PRIu32 " delta=%" PRIu32 " zero=%" PRIu32
+             " err=%" PRIu32 " last=%" PRIu32 " submit_fail=%" PRIu32
+             " FB packets=%" PRIu32 " err=%" PRIu32 " submit_fail=%" PRIu32
+             " value=%08" PRIx32 " len=%" PRIu32 " APP bytes=%" PRIu64
+             " delta=%" PRIu64 " nonzero=%" PRIu64,
+             (now - previous_us) / 1000, trace.out_packets, trace.out_bytes,
+             trace.out_bytes - previous_out_bytes, trace.out_zero, trace.out_errors,
+             trace.out_last_size, trace.out_submit_fail, trace.fb_packets,
+             trace.fb_errors, trace.fb_submit_fail, trace.fb_value, trace.fb_size,
+             stats.bytes_received, stats.bytes_received - previous_app_bytes, nonzero);
+    previous_out_bytes = trace.out_bytes;
+    previous_app_bytes = stats.bytes_received;
+    previous_us = now;
+}
+
 void tud_mount_cb(void)
 {
+    usb_uac_trace_reset_interfaces();
 #if !CONFIG_USB_DEVICE_UAC_AS_PART
     uac_device_mount_cb();
 #endif
@@ -217,6 +264,7 @@ void tud_mount_cb(void)
 
 void tud_umount_cb(void)
 {
+    usb_uac_trace_reset_interfaces();
 #if !CONFIG_USB_DEVICE_UAC_AS_PART
     uac_device_umount_cb();
 #endif

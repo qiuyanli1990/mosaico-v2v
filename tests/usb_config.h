@@ -13,4 +13,4 @@
 #define CFG_TUD_CDC_TX_BUFSIZE 1024
 #define CFG_TUD_CDC_EP_BUFSIZE 512
 #include "sdkconfig.h"
-#include "tusb_config_uac.h"
+#include "usb_uac_config.h"

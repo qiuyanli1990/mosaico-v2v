@@ -23,4 +23,5 @@ void usb_audio_clear(void);
 size_t usb_audio_read(int16_t *samples, size_t count);
 void usb_audio_write_microphone(const int16_t *samples, size_t count);
 void usb_audio_get_stats(usb_audio_stats_t *stats);
+void usb_audio_log_diagnostics(void);
 
