@@ -2,21 +2,29 @@
 
 Standalone ESP32-S31 firmware with three Agora V2V translation modes.
 
+Current release: **v8** (2026-11-05). The firmware metadata and touchscreen both
+identify this version as `v8`. This release includes the full official MiniMax
+voice catalog, corrected voice-to-language mappings, English voice labels and
+expanded dropdown capacity, and separate Live meeting settings for both directions.
+See [TTS voices and language limits](docs/tts-voices.md).
+
 | Mode | Use | V2V rooms |
 | --- | --- | --- |
 | Media mode | Translate media playback from a USB-connected computer or phone, including browser videos and short clips | 1 |
 | Live meeting mode | A USB audio peripheral for two-way translation in a computer's live audio meeting | 2 |
 | Travel mode | Tap either language card to speak through the onboard microphone and hear the translation | 2, retaining the existing turn-selection flow |
 
-The v6 touchscreen starts at Home, then asks the user to choose a mode.
+The v8 touchscreen starts at Home, then asks the user to choose a mode.
 Live meeting translates the meeting into the user's language and translates
 the user's speech back to the meeting. Media starts only the USB playback
 translation worker; it never opens the reverse microphone Agent or WebRTC
 connection. Travel keeps its existing audio routing and no longer displays
 subtitles. TTS uses `fm_02_` plus a MiniMax voice ID and a requested
-speed of 1.3. The target-language dropdown offers curated MiniMax voices: 55
-distinct official IDs, with native choices for 23 languages and explicit
-multilingual choices covering the other 12 TTS-enabled languages. See
+speed of 1.3. The target-language dropdown offers all 312 MiniMax system voices
+for the 23 language groups supported by the existing V2V language list. The full
+catalog also retains all 6 Cantonese voices for future V2V support. Voice IDs and
+language groups follow MiniMax's official catalog; UI voice names use English
+labels for every language. See
 [TTS voices and language limits](docs/tts-voices.md) for the list and sources.
 
 ## Fixed demo configuration
@@ -35,11 +43,11 @@ multilingual choices covering the other 12 TTS-enabled languages. See
 
 No channel name or UID needs to be entered by the demonstrator.
 
-## v6 touchscreen
+## v8 touchscreen
 
 ```text
 Home -> Choose mode -> Media setup        -> One-way media translation
-                    -> Live meeting setup -> Two-way meeting translation
+                    -> Media to you setup -> You to media setup -> Live meeting
                     -> Travel setup       -> Tap-to-speak translation
 
 Any page -> Wi-Fi -> Password (secured networks only)
@@ -62,8 +70,15 @@ Returning from translation stops audio immediately, then allows setup changes
 after session cleanup completes.
 
 Each mode's setup contains language and voice selection only. Live meeting
-asks for the meeting language and your language; its translation cards show
-**Meeting to you** and **You to meeting**, with fixed **Computer speaker: Choose mosaico**
+has two steps: **Media to you** configures the USB playback channel's source
+language, target language and output voice; **You to media** independently
+configures the microphone channel's source, target and output voice. The first
+step's **Next** button opens the second step without starting either Agent.
+**Start live meeting** on the second step starts both Agents with their respective
+settings. The microphone step initially defaults to the opposite language pair;
+subsequent visits and Return preserve its selections. The translation cards show
+each channel's actual language pair and **Media to you** / **You to media**,
+with fixed **Computer speaker: Choose mosaico**
 and **Computer mic: Choose mosaico** instructions. Media asks for the media language
 and translation language; its translation page has one wide direction card with
 the instruction **Plug Mosaico into your Computer and select mosaico as the speaker,
@@ -80,7 +95,7 @@ and is applied when the slider is released. It starts at 80% after a reboot.
 All pages use the same cream, mint and pink background with rounded cards.
 
 USB product, audio control/streaming interfaces, terminals and feature units all
-use the name `mosaico`. The device revision is `0x0105`; disconnect and reconnect
+use the name `mosaico`. The device revision is `0x0110`; disconnect and reconnect
 after flashing so the host reads the updated descriptors. Actual name presentation
 depends on the host's USB audio driver and cached device metadata.
 
@@ -107,7 +122,43 @@ overlay. Feedback starts after its rate and FS/HS format are initialized; openin
 the separate microphone interface does not restart speaker feedback. Empty OUT
 packets skip the FIFO write but still rearm reception, so a host's zero-length
 isochronous packet cannot leave the speaker endpoint without a pending receive.
-Managed source files remain untouched.
+Managed source files remain untouched. The microphone repair introduced in
+revision `0x0106` (`mic-paced-v4`)
+uses a checked UAC overlay to refill the USB microphone only after the previous
+PCM block is consumed. The application waits for ring space, buffers 60 ms before
+starting or recovering playback, and releases short tails after 60 ms without
+new PCM. Short TinyUSB IN reads transmit only the bytes actually read.
+Revision `0x0107` (`mic-paced-v5`) moves application PCM locking to a task mutex
+so PSRAM copies no longer mask USB interrupts. UAC state and its ISR-facing
+buffers are allocated explicitly in internal SRAM. `USB_MIC_PCM` adds render
+PTS/replay hints and producer/IN completion timing counters; these diagnose
+continuity without filtering audio. Revision `0x0108` (`mic-paced-v6`) also moves
+the USB console's PSRAM log cache to a task mutex: log writes and CDC draining
+leave interrupts enabled, including when no terminal is connected.
+Revision `0x0109` (`mic-paced-v7`) replaces the microphone writer's one-tick
+full-ring polling with a semaphore signaled by PCM consumption or route reset.
+Non-overlapping PCM ring reads/writes use at most two contiguous copies;
+in-place calls preserve their original sample-by-sample behavior. The 200 ms
+microphone ring, 60 ms prefill/tail wait, and audio formats are unchanged.
+The user reports initial improvement with `0x0108`, followed by intermittent
+buzz recurring while both translation directions work. The user reports that
+buzz persists with `0x0109` at the remote meeting participant, while a separate
+local mic recording sounds clean. See the
+[diagnostic and retest record](docs/diagnostics/live-meeting-mic-20261105.md).
+The [deeper USB IN analysis](docs/diagnostics/live-meeting-mic-20261106.md)
+reproduces feeder starvation and a DWC2 zero-length retry inconsistency; exact
+attribution of the noisy meeting passage to either mechanism was not isolated.
+Revision `0x0110` (`mic-direct-v8`) removes the microphone feeder task. The USB
+IN completion ISR refills the TinyUSB FIFO directly from the 200 ms application
+ring, now in internal SRAM. Task-side writes stage PSRAM PCM with interrupts
+enabled, then use bounded internal-RAM copies under a dedicated spinlock.
+Statistics snapshots also leave interrupts enabled when copying to caller
+stacks. Speaker PSRAM access retains its task mutex. The 60 ms prefill/tail wait
+and audio formats are unchanged. A checked DWC2 overlay makes zero-length IN
+retries program at least one packet, matching normal submission. Combined
+application/UAC/TinyUSB host tests verify continuous USB supply with PCM buffered
+while tasks pause for 12, 25 or 49 ms. On 2026-11-06, the user confirmed that
+revision `0x0110` resolves the reported microphone buzzing in their retest.
 
 ## Build
 
@@ -186,12 +237,32 @@ Each CDC connection also prints a `USB_CONSOLE` banner with a boot ID, reset
 reason, and uptime. A changed boot ID indicates a device restart; the same ID
 with increasing uptime indicates a USB reconnection within the same boot.
 The banner also includes the application version, ELF hash prefix, USB
-revision and `profile=hs-feedback-1ms-v3` so a test log identifies its firmware.
+revision and `profile=mic-direct-v8` so a test log identifies its firmware.
 `USB_DIAG` records print every five seconds, including before translation starts.
 They show speaker/microphone alternate settings, raw OUT completions/bytes,
 zero-length packets, transfer/rearm failures, feedback value/length and delivery
 to the application. `nonzero` counts nonzero mono samples before mute/forwarding;
-it is cumulative, so compare successive records.
+it is cumulative, so compare successive records. `USB_MIC` covers microphone
+PCM depth, starvation and USB IN transfers. `USB_MIC_PCM` reports recent-frame
+identity matches (`repeat_hint`), PTS equality/regression, microphone read gaps
+over 15 ms and IN completion gaps over 2 ms. The maxima and counters accumulate
+since boot; compare changes around a damaged phrase. Silence does not count as
+a replay hint, and decoder PTS reuse means a hint alone is not proof of replay.
+`USB_MIC` adds microphone ring depth, written/dropped samples, producer waits,
+starvation counts, and IN bytes/empty packets/transfer errors. `starves` includes
+the end of an utterance; its growth alone does not prove an audible gap.
+From revision `0x0109`, `waits` counts full-ring wait attempts rather than
+one-tick polling iterations, so its rate is not directly comparable to older
+firmware. A stale or spurious signal can cause another wait attempt.
+From revision `0x0110`, microphone reads run in the USB ISR, so callback timing
+is no longer a feeder-task scheduling measurement. `USB_MIC_IN` splits submitted
+PCM and zero-length packets (`tx_pcm`, `tx_zlp`) and failed completions by the
+submitted payload (`fail_pcm`, `fail_zlp`, `fail_unknown`). `fail_pcm_bytes`
+counts submitted bytes of failed PCM packets, not confirmed host loss.
+`fifo_empty`/`fifo_short` count packet-selection events with no/insufficient FIFO
+data, including stream startup. `feed_max_us` measures the maximum direct-refill
+duration. Compare counter changes during steady meeting audio; all accumulate
+since boot and ISR code does not print logs.
 The next `RESET_TRACE` line reports the raw hardware reset causes and the
 previous boot's session/audio checkpoints. If the IDF panic handler was entered,
 it also includes both cores' PC, RA, SP, cause and fault address, captured before
@@ -216,8 +287,10 @@ for the checkpoint/stage values and reproduction checks.
    or phone's playback to **Mosaico**, then play a video or short clip.
    On macOS, Audio MIDI Setup should report 48,000 Hz, stereo output and mono
    input, 16-bit.
-5. Select the two languages and a voice, then tap **Start live meeting**,
-   **Start travel mode** or **Start media translation** to enter translation.
+5. For Live meeting, configure **Media to you**, tap **Next: You to media**, then
+   configure the microphone direction and tap **Start live meeting**. For Travel
+   or Media, select the two languages and a voice, then tap **Start travel mode**
+   or **Start media translation**.
 6. Live meeting translates the meeting to you and your voice back to the
    meeting simultaneously. Media translates only the incoming media audio and
    plays the result on Mosaico. In Travel, tap a direction card to speak; tap
@@ -297,7 +370,8 @@ Verified on macOS; v6 rebuilt on 2026-10-29:
   Wi-Fi, password clearing, brightness synchronization and volume forwarding.
 
 The host test uses AddressSanitizer and UndefinedBehaviorSanitizer. It exercises
-PCM queue wraparound/overflow against a reference model, V2V JSON fields and
+PCM queue wraparound/overflow against a reference model at multiple capacities,
+in-place copy compatibility, V2V JSON fields and
 token omission, malformed responses, fixed UID validation, and channel encoding.
 It also runs the actual board audio workers with DMA/RTOS shims and an identity
 DSP stub to check timestamp expiry, partial/missing reference, Mic routing,
@@ -314,10 +388,22 @@ ID. USB descriptor tests call the actual callbacks at both speeds, checking all
 speaker/mic names while comparing the audio and CDC topology with the original.
 The real TinyUSB audio driver is also exercised with a simulated USB controller:
 first feedback at both speeds, repeated stream open/close, independent microphone
-switching, zero-length OUT rearming and transfer-error diagnostics.
+switching, zero-length OUT rearming and transfer-error diagnostics. Microphone
+tests additionally check HS/FS PCM sample order through FIFO wrap and starvation,
+short IN reads, consumption-triggered burst backpressure, stale/spurious signals,
+short tails and waiting-writer cancellation on stop, disconnect, suspend, clear
+and mic close/reopen. The combined application/UAC/TinyUSB tests verify HS/FS
+continuity with buffered PCM during task pauses, silence padding on source
+starvation and classification of failed PCM payloads. DWC2 register tests cover
+zero-length and nonzero IN retries. Task-lock tests cover diagnostics before
+USB initialization and USB ISR consumption while the task mutex is held;
+diagnostic tests cover replay hints, PTS rollover, callback delays, IN gaps and
+interface changes without dropping or suppressing speech. Log-cache tests use
+the production cache functions to check wrap, overflow and concurrent writers
+while ensuring that cache access never masks interrupts.
 
 `python3 scripts/test_ui.py` builds the UI harness with ASan/UBSan and renders
-the pages to `build/ui-preview-v6/`. Open `v6-overview.png` for all rendered page
+the pages to `build/ui-preview-v8/`. Open `v8-overview.png` for all rendered page
 states, including long-language-name layouts, or the numbered PNGs for individual 480x480 views. This checks UI logic
 and layout on the host; hardware services are mocked. It requires the managed
 components installed by the firmware build. The additional LVGL page storage
@@ -331,7 +417,7 @@ Host regression tests and the ESP32-S31 firmware build also passed.
 Further hardware/service acceptance and USB regression checks:
 
 - UAC enumeration, stereo PCM delivery and unplug/sleep/replug on macOS.
-- On an affected Mac, verify `UsbLinkSpeed=480000000` and device revision `0x0105`,
+- On an affected Mac, verify `UsbLinkSpeed=480000000` and device revision `0x0110`,
   then play continuous speech for at least 30 seconds. `USB input bytes` should
   increase by about 1,920,000 per 10 seconds and encoder source 0 should consume
   about 480,000 PCM samples per 10 seconds. These are cumulative counters; compare
@@ -363,17 +449,20 @@ before changing the local speaker path.
 ## Languages and subtitles
 
 The V2V request selects DataStream and disables RTM. The source and target lists
-contain 60 language codes; 35 retain TTS support on the existing provider path. For
+contain 60 language codes; 23 have matching voices in the official catalog. For
 targets without TTS support, the request sends `tts.enable=false`. The UI shows
 fixed connection instructions in Live meeting and Media, and no subtitles in any
 mode. Spoken translations require TTS support. Voice
 availability still depends on the configured TTS Worker. Voice IDs receive
-exactly one `fm_02_` prefix. The selected voice applies to the forward direction;
-the reverse direction automatically uses a voice matching its target language.
+exactly one `fm_02_` prefix. Live meeting uses each step's selected voice for its
+own target language. Travel uses the selected voice for the forward direction and
+a default voice matching the reverse direction's target language.
 
-Singapore is covered through English, Chinese and Malay. Indonesian, Vietnamese
-and Thai have native voice choices; Malay uses explicitly labelled multilingual
-choices. Filipino has no spoken output on the current speech-02 path because
+Singapore has matching English and Mandarin voices. Indonesian, Vietnamese
+and Thai have native voice choices. Malay and 11 other languages without a
+published voice group no longer use English voices as a substitute; their spoken
+output is disabled until a supported mapping is established.
+Filipino has no spoken output on the current speech-02 path because
 MiniMax excludes it from that model series; returned text is not shown in the UI.
 Burmese is absent from the published
 MiniMax TTS list and the current V2V language list. See

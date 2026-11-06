@@ -1,0 +1,15 @@
+uac_tinyusb.py
+Prepared production UAC task/ISR + real prepared TinyUSB audio/FIFO; FIFO=1078 bytes, block=960 bytes
+HS source always available; one producer delay=0 ms; warmup=200 ms, measured=1000 ms: ZLPs=0, max consecutive ZLPs=0, callback_max=10.000 ms, first ZLP after notification=-1.000 ms; injected payload failures=0, missing samples=0
+HS source always available; one producer delay=1 ms; warmup=200 ms, measured=1000 ms: ZLPs=0, max consecutive ZLPs=0, callback_max=11.000 ms, first ZLP after notification=-1.000 ms; injected payload failures=0, missing samples=0
+HS source always available; one producer delay=5 ms; warmup=200 ms, measured=1000 ms: ZLPs=0, max consecutive ZLPs=0, callback_max=15.000 ms, first ZLP after notification=-1.000 ms; injected payload failures=0, missing samples=0
+HS source always available; one producer delay=10 ms; warmup=200 ms, measured=1000 ms: ZLPs=0, max consecutive ZLPs=0, callback_max=20.000 ms, first ZLP after notification=-1.000 ms; injected payload failures=0, missing samples=0
+HS source always available; one producer delay=12 ms; warmup=200 ms, measured=1000 ms: ZLPs=2, max consecutive ZLPs=2, callback_max=22.000 ms, first ZLP after notification=12.000 ms; injected payload failures=0, missing samples=0
+HS source always available; one producer delay=15 ms; warmup=200 ms, measured=1000 ms: ZLPs=5, max consecutive ZLPs=5, callback_max=25.000 ms, first ZLP after notification=12.000 ms; injected payload failures=0, missing samples=0
+HS source always available; one producer delay=25 ms; warmup=200 ms, measured=1000 ms: ZLPs=15, max consecutive ZLPs=15, callback_max=35.000 ms, first ZLP after notification=12.000 ms; injected payload failures=0, missing samples=0
+HS source always available; one producer delay=49 ms; warmup=200 ms, measured=1000 ms: ZLPs=39, max consecutive ZLPs=39, callback_max=59.000 ms, first ZLP after notification=12.000 ms; injected payload failures=0, missing samples=0
+HS source always available; one producer delay=0 ms; warmup=200 ms, measured=1000 ms: ZLPs=0, max consecutive ZLPs=0, callback_max=10.000 ms, first ZLP after notification=-1.000 ms; injected payload failures=1, missing samples=48
+
+dwc2_retry.py
+Actual DWC2 register programming, scripted incomplete IN events: payload=0 bytes, initial PKTCNT=1, retries with PKTCNT=0: 8/8, exhaustion failures=1
+Actual DWC2 register programming, scripted incomplete IN events: payload=96 bytes, initial PKTCNT=1, retries with PKTCNT=0: 0/8, exhaustion failures=1
