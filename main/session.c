@@ -12,6 +12,9 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "media.h"
+#ifdef MOSAICO_MEETING_CLOUD_3A
+#include "meeting_rtsa.h"
+#endif
 #include "network.h"
 #include "nvs.h"
 #include "settings.h"
@@ -25,6 +28,7 @@
 
 static const char *TAG = "SESSION";
 static atomic_bool requested;
+static atomic_bool usb_media_paused;
 /* Only the session task owns the journal, cloud calls and WebRTC lifetimes. */
 static nvs_handle_t journal;
 static char pending_agents[SESSION_COUNT + 1][128];
@@ -60,9 +64,41 @@ static const worker_t workers[SESSION_COUNT] = {
     {MEDIA_SOURCE_ONBOARD_MIC, "mic", "_mic", TRANSLATOR_MIC_DEVICE_UID},
 };
 
+static bool worker_uses_cloud_3a(media_source_t source)
+{
+#ifdef MOSAICO_MEETING_CLOUD_3A
+    return active_mode == SESSION_MODE_LIVE_MEETING && source == MEDIA_SOURCE_ONBOARD_MIC;
+#else
+    (void)source;
+    return false;
+#endif
+}
+
+static bool worker_connected(media_source_t source)
+{
+#ifdef MOSAICO_MEETING_CLOUD_3A
+    if (worker_uses_cloud_3a(source)) return meeting_rtsa_connected();
+#endif
+    return translator_webrtc_connected(source);
+}
+
+static bool worker_failed(media_source_t source)
+{
+#ifdef MOSAICO_MEETING_CLOUD_3A
+    if (worker_uses_cloud_3a(source)) return meeting_rtsa_failed();
+#endif
+    return translator_webrtc_failed(source);
+}
+
 bool session_requested(void)
 {
     return atomic_load(&requested);
+}
+
+bool session_playback_allowed(void)
+{
+    return session_requested() && (session_get_mode() != SESSION_MODE_MEDIA ||
+           (!atomic_load(&usb_media_paused) && usb_audio_is_mounted()));
 }
 
 void session_set_languages(size_t source_index, size_t target_index)
@@ -130,15 +166,26 @@ void session_request(bool start)
 {
     atomic_store(&requested, start);
     if (!start) {
+        atomic_store(&usb_media_paused, false);
         session_set_travel_turn(SESSION_TRAVEL_NONE);
         media_set_enabled(MEDIA_SOURCE_USB_SPEAKER, false);
         media_set_enabled(MEDIA_SOURCE_ONBOARD_MIC, false);
     }
 }
 
+static void usb_disconnected(void)
+{
+    if (session_get_mode() == SESSION_MODE_MEDIA && session_requested()) {
+        bool was_paused = atomic_exchange(&usb_media_paused, true);
+        media_set_enabled(MEDIA_SOURCE_USB_SPEAKER, false);
+        media_set_enabled(MEDIA_SOURCE_ONBOARD_MIC, false);
+        if (!was_paused) ESP_LOGI(TAG, "USB disconnected or suspended; Media playback paused");
+    }
+}
+
 static void apply_media_routing(void)
 {
-    bool allow = active && running && session_requested();
+    bool allow = active && running && session_playback_allowed();
     /* Keep both TTS downlink paths available while local capture is paused. */
     bool allow_speaker = allow;
     bool allow_mic = allow && worker_count > 1;
@@ -193,6 +240,10 @@ static esp_err_t stop_workers(void)
     media_set_enabled(MEDIA_SOURCE_USB_SPEAKER, false);
     media_set_enabled(MEDIA_SOURCE_ONBOARD_MIC, false);
     translator_webrtc_stop(MEDIA_SOURCE_USB_SPEAKER);
+#ifdef MOSAICO_MEETING_CLOUD_3A
+    if (worker_uses_cloud_3a(MEDIA_SOURCE_ONBOARD_MIC)) meeting_rtsa_stop();
+    else
+#endif
     translator_webrtc_stop(MEDIA_SOURCE_ONBOARD_MIC);
     active = false;
     running = false;
@@ -276,9 +327,10 @@ static esp_err_t start_worker(const worker_t *worker, const char *channel,
     ESP_LOGI(TAG, "New %s channel=%s device_uid=%s agent_uid=%s", worker->name,
              channel, worker->device_uid, TRANSLATOR_AGENT_UID);
     crash_trace_mark(CRASH_TRACE_SESSION, CRASH_STAGE_JOIN, worker->source);
+    bool cloud_3a = worker_uses_cloud_3a(worker->source);
     esp_err_t result = v2v_join(channel, source_language->code, worker->device_uid,
                                 target_language->code, voice ? voice->id : NULL,
-                                agent, sizeof(pending_agents[0]));
+                                cloud_3a, agent, sizeof(pending_agents[0]));
     if (result != ESP_OK) {
         ESP_LOGE(TAG, "%s V2V /join failed: %s", worker->name, esp_err_to_name(result));
         return result;
@@ -294,16 +346,25 @@ static esp_err_t start_worker(const worker_t *worker, const char *channel,
         return result;
     }
     crash_trace_mark(CRASH_TRACE_SESSION, CRASH_STAGE_WEBRTC, worker->source);
-    result = translator_webrtc_start(worker->source, channel, worker->device_uid);
+#ifdef MOSAICO_MEETING_CLOUD_3A
+    if (cloud_3a) result = meeting_rtsa_start(channel, worker->device_uid);
+    else
+#endif
+        result = translator_webrtc_start(worker->source, channel, worker->device_uid);
     crash_trace_mark(CRASH_TRACE_SESSION, CRASH_STAGE_READY, worker->source);
     if (result != ESP_OK) {
-        ESP_LOGE(TAG, "%s WebRTC start failed: %s", worker->name, esp_err_to_name(result));
+        ESP_LOGE(TAG, "%s %s start failed: %s", worker->name,
+                 cloud_3a ? "RTSA" : "WebRTC", esp_err_to_name(result));
     }
     return result;
 }
 
 static void start_session(void)
 {
+    if (session_get_mode() == SESSION_MODE_MEDIA && !usb_audio_is_mounted()) {
+        app_set_status(APP_CONNECTING, "Connect USB to start media translation");
+        return;
+    }
     if (!network_is_connected()) {
         app_set_status(APP_CONNECTING, "Waiting for Wi-Fi connection");
         return;
@@ -405,6 +466,18 @@ static void session_task(void *argument)
             auto_started = true;
             session_request(true);
         }
+        if (session_get_mode() == SESSION_MODE_MEDIA && !usb.mounted)
+            usb_disconnected();
+        if (session_get_mode() == SESSION_MODE_MEDIA && usb.mounted && session_requested() &&
+            atomic_exchange(&usb_media_paused, false)) {
+            /* The session task owns player lifetimes. Flush before reopening
+             * output so reconnect cannot replay audio queued before unplug. */
+            if (active && !media_flush(MEDIA_SOURCE_USB_SPEAKER)) {
+                fail_session("Could not resume media playback. Please retry");
+            } else {
+                ESP_LOGI(TAG, "USB reconnected; Media playback resuming");
+            }
+        }
         if (active && !network_is_connected()) {
             fail_session("Connection lost. Reconnect, then resume translation");
         }
@@ -432,8 +505,8 @@ static void session_task(void *argument)
         bool failed = false;
         bool all_connected = true;
         for (unsigned i = 0; i < worker_count; ++i) {
-            failed |= translator_webrtc_failed(workers[i].source);
-            all_connected &= translator_webrtc_connected(workers[i].source);
+            failed |= worker_failed(workers[i].source);
+            all_connected &= worker_connected(workers[i].source);
         }
         if (active && session_requested() && failed) {
             fail_session("Translation disconnected. Please resume to reconnect");
@@ -449,6 +522,11 @@ static void session_task(void *argument)
         }
         if (active && session_requested() && running) {
             apply_media_routing();
+            if (active_mode == SESSION_MODE_MEDIA) {
+                app_set_status(APP_RUNNING, session_playback_allowed() ?
+                               "Translating media from your computer or phone." :
+                               "USB disconnected. Reconnect to resume automatically.");
+            }
         }
         if (active && session_requested() && now >= next_query_us) {
             bool query_failed = false;
@@ -480,6 +558,12 @@ static void session_task(void *argument)
                      (unsigned)usb.buffered_samples, usb.dropped_samples,
                      media_rendered_frames());
             for (unsigned i = 0; i < worker_count; ++i) {
+#ifdef MOSAICO_MEETING_CLOUD_3A
+                if (worker_uses_cloud_3a(workers[i].source)) {
+                    meeting_rtsa_query();
+                    continue;
+                }
+#endif
                 translator_webrtc_query(workers[i].source);
             }
             next_metrics_us = esp_timer_get_time() + 10000000;
@@ -494,6 +578,7 @@ static void session_task(void *argument)
 
 esp_err_t session_init(void)
 {
+    usb_audio_set_disconnect_callback(usb_disconnected);
     esp_err_t result = nvs_open("translator", NVS_READWRITE, &journal);
     if (result != ESP_OK) {
         return result;

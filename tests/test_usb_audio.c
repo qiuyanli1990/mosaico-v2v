@@ -8,6 +8,7 @@ static void (*wait_action)(void);
 static unsigned wait_count;
 static int16_t sequence[12000], recorded[12000];
 static size_t recorded_count;
+static unsigned disconnect_count;
 unsigned critical_depth, critical_entries, mutex_depth, mutex_creations, signal_creations;
 unsigned isr_depth, isr_entries, isr_gives;
 
@@ -42,6 +43,32 @@ static void fixture(void)
     for (unsigned i = 0; i < 12000; ++i) sequence[i] = i + 1;
 }
 
+static void disconnected(void)
+{
+    assert(!critical_depth && !mutex_depth && !usb_audio_is_mounted());
+    assert(input.count == 0 && microphone_output.count == 0);
+    ++disconnect_count;
+    /* The production callback changes forwarding too; it must not deadlock. */
+    usb_audio_set_forwarding(false, false);
+}
+
+static void check_disconnect_callback(void)
+{
+    fixture();
+    disconnect_count = 0;
+    usb_audio_set_disconnect_callback(disconnected);
+    usb_audio_write_microphone(sequence, 480);
+    tud_umount_cb();
+    assert(disconnect_count == 1);
+    tud_mount_cb();
+    assert(disconnect_count == 1);
+    tud_suspend_cb(false);
+    assert(disconnect_count == 2);
+    tud_resume_cb();
+    assert(disconnect_count == 2);
+    usb_audio_set_disconnect_callback(NULL);
+}
+
 static void read_chunk(int16_t *data)
 {
     ++isr_depth;
@@ -73,7 +100,9 @@ static void check_prefill_and_tail(void)
     fixture();
     int16_t output[480], zero[480] = {0};
     usb_audio_write_microphone(sequence, 480);
+    assert(usb_audio_microphone_buffered() == 480);
     read_chunk(output);
+    assert(usb_audio_microphone_buffered() == 480);
     assert(memcmp(output, zero, sizeof(output)) == 0 && microphone_output.count == 480);
     usb_audio_write_microphone(sequence + 480, MIC_PREFILL_SAMPLES - 480);
     for (unsigned i = 0; i < MIC_PREFILL_SAMPLES / 480; ++i) {
@@ -230,6 +259,7 @@ int main(void)
     usb_audio_stats_t stats;
     usb_audio_get_stats(&stats);
     assert(mutex_creations == 1 && signal_creations == 1 && critical_entries == 2 && !stats.mounted);
+    check_disconnect_callback();
     check_task_mutex_does_not_block_isr();
     check_prefill_and_tail();
     check_burst_backpressure();

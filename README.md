@@ -19,8 +19,8 @@ Live meeting translates the meeting into the user's language and translates
 the user's speech back to the meeting. Media starts only the USB playback
 translation worker; it never opens the reverse microphone Agent or WebRTC
 connection. Travel keeps its existing audio routing and no longer displays
-subtitles. TTS uses `fm_02_` plus a MiniMax voice ID and a requested
-speed of 1.3. The target-language dropdown offers all 312 MiniMax system voices
+subtitles. TTS uses `fm_02_` plus a MiniMax voice ID, without a cloud speed
+override. The target-language dropdown offers all 312 MiniMax system voices
 for the 23 language groups supported by the existing V2V language list. The full
 catalog also retains all 6 Cantonese voices for future V2V support. Voice IDs and
 language groups follow MiniMax's official catalog; UI voice names use English
@@ -33,7 +33,7 @@ labels for every language. See
 | --- | --- |
 | App ID | configured in `sdkconfig.local` |
 | Source / target | Selectable from 60 V2V language codes; reverse direction is used only in Live meeting and Travel |
-| TTS | MiniMax voice ID prefixed with `fm_02_`, requested speed 1.3 |
+| TTS | MiniMax voice ID prefixed with `fm_02_`; no cloud speed override; device playback up to 1.5x with unchanged pitch |
 | Device RTC identifiers | USB playback `12345`; reverse microphone `12346` (unused in Media) |
 | V2V Agent RTC UID | String UID `88888` |
 | Channels | Unique per Start; one in Media, two in Live meeting/Travel |
@@ -332,8 +332,48 @@ the reverse translated TTS to USB microphone and only its other TTS to the DAC.
 Media opens only the USB-input translation worker and keeps reverse USB
 microphone forwarding disabled. The continuous hardware Mic/AEC worker remains
 running independently of whether a mode sends its samples.
+In Media, Live meeting, and Travel, every TTS-enabled Agent requests faster RTC
+delivery at 2x for up to 10 seconds of audio per turn, using 20 ms frames and
+omitting trailing mute packets. The device retains compressed Opus in a 768 KiB
+decoder queue per direction to absorb faster delivery. The device uses
+WHIP/WebRTC for reception. See the [server settings](https://confluence.agoralab.co/pages/viewpage.action?pageId=1882556301).
+Each downlink uses original PCM at 1.0x until the speaker or USB microphone queue
+contains at least 100 ms of audio. Sonic then accelerates playback to 1.5x with
+pitch 1.0, returning to 1.0x at 50 ms of queued audio. This hysteresis reserves
+audio for DSP lookahead and jitter instead of draining a paced stream at 1.5x
+and periodically inserting silence. Output remains 48 kHz/S16/mono. The cloud
+request omits `tts.speed`. After 250 ms without PCM, a background task releases
+any Sonic tail with silence and resets the processor; unprocessed PCM needs no
+tail padding. Stop or route changes discard retained audio. `MEDIA` logs report
+rate, rate changes, queue depth, PCM sample totals and missing DAC samples padded
+with silence (including ordinary gaps between utterances). The DAC task only
+updates counters; logging runs outside its playback loop.
+Media pauses locally in the USB unmount/suspend callback and clears queued playback
+while keeping the session alive. USB reconnect flushes decoder/render queues and
+resumes automatically if that session remains active. A user pause or ended
+session still requires Resume.
 The reference uses the digital playback samples; analog/acoustic delay still
 requires hardware validation. See the [travel audio repair and checks](docs/diagnostics/travel-audio-20261028/repair.md).
+
+### Live meeting cloud 3A build
+
+The cloud 3A build uses RTSA on the Live meeting onboard microphone direction.
+The board aligns microphone PCM with completed speaker DMA, then sends 20 ms
+frames of 16 kHz signed PCM with Mic on the left and Ref on the right. The Agent
+runs AEC, ANS and AGC. RTSA decodes the G.722 reply and sends it through the shared
+TTS playback stage to the host over USB. The other meeting direction uses WHIP.
+
+Extract the [ESP32-S31 RISC-V RTSA v1.10.1 package](https://download.agora.io/rtsasdk/release/Agora-RTSALite-SRmRcAcAjCEm-riscv32-rtos-elf-16-esp32s31-v1.10.1-20261030_172053-JOB-WEB-522.tgz)
+under `.tools/rtsa-s31` and pass the path to the ESP-IDF AOSL component:
+
+```sh
+bash scripts/idf.sh -D MOSAICO_MEETING_CLOUD_3A=ON -D MOSAICO_AOSL_DIR=/path/to/components/aosl build
+```
+
+The standard build selects local AEC when `MOSAICO_MEETING_CLOUD_3A=OFF`. Cloud
+3A requires the V2V service to accept the documented ConvoAI parameters for the
+project. Confirm the USB reply and the server's left/right PCM before evaluating
+AEC, ANS and AGC. [Cloud 3A guide](https://doc-internal.shengwang.cn/doc-new/convoai/doc/convoai/restful/best-practice/cloud-3a)
 
 The input queue holds at most 100 ms. Overflow discards the oldest samples;
 underflow inserts paced silence. This bounds local input delay; it cannot prevent

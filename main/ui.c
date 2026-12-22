@@ -74,7 +74,7 @@ static lv_obj_t *home_clock, *home_date, *home_battery, *home_battery_note;
 static lv_obj_t *translation_title, *translation_status, *translation_action, *translation_action_text;
 static lv_obj_t *volume_slider, *volume_caption;
 static lv_obj_t *brightness_sliders[2], *brightness_captions[2];
-static unsigned brightness = 80, applied_brightness = 80;
+static unsigned brightness = 40, applied_brightness = 40;
 static lv_obj_t *wifi_status, *scan_button, *scan_caption, *ap_list;
 static lv_obj_t *selected_label, *password_status, *password_input;
 static network_ap_t displayed_aps[NETWORK_MAX_APS], selected_ap;
@@ -201,7 +201,7 @@ static void header(page_id_t id)
     lv_obj_t *brand = text(pages[id], "mosaico", 188, 32, 108, LV_FONT_DEFAULT, MUTED);
     lv_obj_set_style_text_align(brand, LV_TEXT_ALIGN_CENTER, 0);
     if (id == PAGE_HOME) {
-        lv_obj_t *version = text(pages[id], "v8", 360, 33, 80, LV_FONT_DEFAULT, GREEN);
+        lv_obj_t *version = text(pages[id], "v9", 360, 33, 80, LV_FONT_DEFAULT, GREEN);
         lv_obj_set_style_text_align(version, LV_TEXT_ALIGN_RIGHT, 0);
     } else {
         return_buttons[id] = button(pages[id], LV_SYMBOL_LEFT " Return", 346, 24, 100, 36, WHITE, INK);

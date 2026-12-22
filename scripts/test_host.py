@@ -54,6 +54,15 @@ def main():
             "-o", audio_binary,
         ], check=True)
         subprocess.run([audio_binary], check=True)
+        speed_binary = str(Path(directory) / "test_tts_speed")
+        subprocess.run([
+            "cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-g",
+            "-fsanitize=address,undefined", "-I", directory, "-I", str(ROOT / "main"),
+            "-I", str(ROOT / "managed_components/espressif__esp_audio_effects/include"),
+            str(ROOT / "tests/test_tts_speed.c"), str(ROOT / "main/tts_speed.c"),
+            "-o", speed_binary,
+        ], check=True)
+        subprocess.run([speed_binary], check=True)
         crash_headers = [
             "esp_app_desc.h", "esp_attr.h", "esp_private/panic_internal.h",
             "esp_rom_sys.h", "esp_system.h", "esp_timer.h", "riscv/rvruntime-frames.h",
@@ -82,6 +91,14 @@ def main():
             "-fsanitize=address,undefined", "-I", str(session_shims), "-I", str(ROOT / "main"),
             "-I", str(cjson), str(ROOT / "tests/test_session.c"),
             str(ROOT / "main/translation_protocol.c"), cjson_object, "-o", session_binary,
+        ], check=True)
+        subprocess.run([session_binary], check=True)
+        subprocess.run([
+            "cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-g",
+            "-DMOSAICO_MEETING_CLOUD_3A=1", "-fsanitize=address,undefined",
+            "-I", str(session_shims), "-I", str(ROOT / "main"), "-I", str(cjson),
+            str(ROOT / "tests/test_session.c"), str(ROOT / "main/translation_protocol.c"),
+            cjson_object, "-o", session_binary,
         ], check=True)
         subprocess.run([session_binary], check=True)
         usb_shims = Path(directory) / "usb"

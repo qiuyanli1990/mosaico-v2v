@@ -245,6 +245,7 @@ int main(int argc, char **argv)
     assert(scans == 0 && starts == 0);
     assert(strcmp(lv_label_get_text(home_clock), "--:--") == 0);
     assert(strstr(lv_label_get_text(home_battery), "--%"));
+    assert(lv_slider_get_value(brightness_sliders[0]) == 40 && last_brightness == 40);
     screenshot("01-home-offline");
     mock_network.connection = NETWORK_CONNECTED;
     strcpy(mock_network.ssid, "Coffee & Clouds");

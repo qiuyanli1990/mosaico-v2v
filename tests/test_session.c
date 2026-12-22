@@ -10,6 +10,10 @@ static unsigned ticks_left, random_sequence, sequence;
 static int64_t now_us;
 static bool online, time_ready, portable, enabled[2], rtc_open[2], connected[2], rtc_failed[2];
 static bool cancel_join, fail_leave, fail_journal, fail_query;
+static bool usb_mounted, unplug_join;
+static unsigned media_flushes;
+static bool joined_cloud_3a[SESSION_COUNT];
+static void (*disconnect_usb)(void);
 static int fail_join_source, fail_rtc_source;
 static const char *query_status;
 static unsigned joins[2], rtc_starts[2], rtc_closes[2], rtc_queries[2];
@@ -26,7 +30,12 @@ void app_set_status(app_phase_t phase, const char *message)
 void app_set_channel(const char *channel)
 { snprintf(state.channel, sizeof(state.channel), "%s", channel); }
 void app_get_snapshot(app_snapshot_t *snapshot) { *snapshot = state; }
-void usb_audio_get_stats(usb_audio_stats_t *stats) { memset(stats, 0, sizeof(*stats)); }
+void usb_audio_get_stats(usb_audio_stats_t *stats)
+{ memset(stats, 0, sizeof(*stats)); stats->mounted = usb_mounted; }
+void usb_audio_set_disconnect_callback(void (*callback)(void)) { disconnect_usb = callback; }
+bool usb_audio_is_mounted(void) { return usb_mounted; }
+bool media_flush(media_source_t source)
+{ assert(source == MEDIA_SOURCE_USB_SPEAKER && !enabled[0]); ++media_flushes; return true; }
 void media_set_enabled(media_source_t source, bool allow) { enabled[source] = allow; }
 void media_set_portable_mode(bool value) { portable = value; }
 void media_set_portable_input(media_source_t source) { (void)source; }
@@ -85,9 +94,11 @@ void nvs_close(nvs_handle_t handle) { (void)handle; }
 
 bool v2v_configured(void) { return true; }
 esp_err_t v2v_join(const char *channel, const char *source_language, const char *uid,
-                   const char *target_language, const char *voice, char *agent, size_t capacity)
+                   const char *target_language, const char *voice, bool cloud_3a,
+                   char *agent, size_t capacity)
 {
     unsigned source = strcmp(uid, TRANSLATOR_SPEAKER_DEVICE_UID) == 0 ? 0 : 1;
+    joined_cloud_3a[source] = cloud_3a;
     assert(strcmp(uid, source ? TRANSLATOR_MIC_DEVICE_UID : TRANSLATOR_SPEAKER_DEVICE_UID) == 0);
     assert(online && time_ready);
     assert(translation_language_tts_supported(target_language) ?
@@ -100,6 +111,7 @@ esp_err_t v2v_join(const char *channel, const char *source_language, const char 
     snprintf(joined_voices[source], sizeof(joined_voices[source]), "%s", voice ? voice : "");
     snprintf(agent, capacity, "Agent%u", ++sequence);
     if (cancel_join) session_request(false);
+    if (unplug_join) { usb_mounted = false; disconnect_usb(); }
     return ESP_OK;
 }
 esp_err_t v2v_leave(const char *agent)
@@ -141,6 +153,18 @@ bool translator_webrtc_failed(media_source_t source)
 void translator_webrtc_query(media_source_t source)
 { assert(rtc_open[source]); ++rtc_queries[source]; }
 
+#ifdef MOSAICO_MEETING_CLOUD_3A
+esp_err_t meeting_rtsa_start(const char *channel, const char *uid)
+{
+    assert(joined_cloud_3a[1] && !joined_cloud_3a[0]);
+    return translator_webrtc_start(MEDIA_SOURCE_ONBOARD_MIC, channel, uid);
+}
+void meeting_rtsa_stop(void) { translator_webrtc_stop(MEDIA_SOURCE_ONBOARD_MIC); }
+bool meeting_rtsa_connected(void) { return translator_webrtc_connected(MEDIA_SOURCE_ONBOARD_MIC); }
+bool meeting_rtsa_failed(void) { return translator_webrtc_failed(MEDIA_SOURCE_ONBOARD_MIC); }
+void meeting_rtsa_query(void) { translator_webrtc_query(MEDIA_SOURCE_ONBOARD_MIC); }
+#endif
+
 static void reset(session_mode_t mode)
 {
     atomic_store(&requested, false);
@@ -152,6 +176,11 @@ static void reset(session_mode_t mode)
     cleanup_retry_after_us = next_start_attempt_us = 0;
     now_us = 1000000;
     online = time_ready = true;
+    usb_mounted = true;
+    unplug_join = false;
+    media_flushes = 0;
+    memset(joined_cloud_3a, 0, sizeof(joined_cloud_3a));
+    atomic_store(&usb_media_paused, false);
     cancel_join = fail_leave = fail_journal = fail_query = false;
     fail_join_source = fail_rtc_source = -1;
     query_status = "RUNNING";
@@ -207,6 +236,67 @@ static void test_media(void)
     stop();
     assert(leaves == 1 && rtc_closes[0] == 1 && !rtc_closes[1]);
 }
+static void test_usb_disconnect(void)
+{
+    reset(SESSION_MODE_MEDIA);
+    start();
+    usb_mounted = false;
+    disconnect_usb();
+    /* Local routing stops in the callback, before any cloud cleanup tick. */
+    assert(session_requested() && !session_playback_allowed() && !enabled[0] && !enabled[1]);
+    assert(rtc_open[0] && leaves == 0);
+    run_ticks(1);
+    assert(active && rtc_open[0] && leaves == 0 && !enabled[0]);
+    usb_mounted = true;
+    run_ticks(1);
+    assert(session_requested() && session_playback_allowed() && enabled[0]);
+    assert(joins[0] == 1 && media_flushes == 1 && leaves == 0);
+    usb_mounted = false;
+    disconnect_usb();
+    session_request(false);
+    usb_mounted = true;
+    run_ticks(30);
+    assert(!session_requested() && !enabled[0] && joins[0] == 1 && leaves == 1);
+
+    reset(SESSION_MODE_MEDIA);
+    unplug_join = true;
+    start();
+    assert(session_requested() && active && !enabled[0] && rtc_open[0] && leaves == 0);
+    usb_mounted = true;
+    run_ticks(1);
+    assert(enabled[0] && media_flushes == 1 && joins[0] == 1);
+    stop();
+
+    reset(SESSION_MODE_MEDIA);
+    usb_mounted = false;
+    start();
+    assert(session_requested() && !joins[0] && !enabled[0]);
+    usb_mounted = true;
+    run_ticks(30);
+    assert(running && enabled[0] && joins[0] == 1);
+    stop();
+
+    reset(SESSION_MODE_MEDIA);
+    start();
+    usb_mounted = false;
+    disconnect_usb();
+    online = false;
+    run_ticks(1);
+    assert(!session_requested() && !active && !enabled[0]);
+    online = usb_mounted = true;
+    run_ticks(30);
+    assert(!session_requested() && !enabled[0] && joins[0] == 1);
+
+    for (session_mode_t mode = SESSION_MODE_LIVE_MEETING; mode <= SESSION_MODE_PORTABLE; ++mode) {
+        reset(mode);
+        start();
+        usb_mounted = false;
+        disconnect_usb();
+        assert(session_requested() && enabled[0] && enabled[1]);
+        stop();
+    }
+}
+
 static void test_two_way(session_mode_t mode)
 {
     reset(mode);
@@ -214,6 +304,12 @@ static void test_two_way(session_mode_t mode)
     start();
     assert(active && !running && !enabled[0] && !enabled[1]);
     assert(joins[0] == 1 && joins[1] == 1 && worker_count == 2);
+    assert(!joined_cloud_3a[0]);
+#ifdef MOSAICO_MEETING_CLOUD_3A
+    assert(joined_cloud_3a[1] == (mode == SESSION_MODE_LIVE_MEETING));
+#else
+    assert(!joined_cloud_3a[1]);
+#endif
     assert(strcmp(channels[0], channels[1]) != 0);
     assert(strcmp(sources[1], "en-US") == 0 && strcmp(targets[1], "zh-CN") == 0);
     connected[1] = true;
@@ -403,6 +499,7 @@ static void test_runtime_errors(void)
 int main(void)
 {
     test_media();
+    test_usb_disconnect();
     test_two_way(SESSION_MODE_LIVE_MEETING);
     test_two_way(SESSION_MODE_PORTABLE);
     test_mode_switches();

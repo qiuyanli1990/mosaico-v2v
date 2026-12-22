@@ -30,10 +30,13 @@ typedef struct {
 
 esp_err_t usb_audio_init(void);
 bool usb_audio_is_mounted(void);
+/* Runs in the USB task, after releasing the application audio mutex. */
+void usb_audio_set_disconnect_callback(void (*callback)(void));
 void usb_audio_set_forwarding(bool speaker_input, bool mic_output_enabled);
 void usb_audio_clear(void);
 size_t usb_audio_read(int16_t *samples, size_t count);
 void usb_audio_write_microphone(const int16_t *samples, size_t count);
+size_t usb_audio_microphone_buffered(void);
 /* USB ISR only, after init. Pads silence while inactive/prefilling or on shortage. */
 size_t usb_audio_read_microphone_isr(int16_t *samples, size_t count);
 void usb_audio_trace_microphone_frame(uint32_t pts, const uint8_t *data, size_t bytes);
