@@ -88,7 +88,9 @@ Chinese (Mandarin)_Warm_Bestie -> fm_02_Chinese (Mandarin)_Warm_Bestie
 
 Both the selection API and JSON builder accept raw or already-prefixed IDs.
 Empty IDs, repeated prefixes and IDs that do not fit the bounded request buffer
-are rejected. TTS speed remains 1.3.
+are rejected. The cloud request omits the TTS speed parameter. Device playback
+uses unchanged-pitch Sonic processing up to 1.5x while buffered audio is sufficient,
+returning to 1.0x when the queue is low.
 
 The dropdown is rebuilt when the target language changes. In Media, the room uses
 the selected target-language voice. Live meeting uses two independent setup pages:

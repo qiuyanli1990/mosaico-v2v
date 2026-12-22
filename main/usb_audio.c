@@ -72,6 +72,7 @@ static uint32_t microphone_generation;
 static bool microphone_playing;
 static int64_t microphone_last_write_us;
 static bool microphone_resume_active;
+static void (*disconnect_callback)(void);
 static int64_t microphone_last_callback_us;
 typedef struct {
     uint32_t pts;
@@ -267,6 +268,13 @@ bool usb_audio_is_mounted(void)
     return mounted;
 }
 
+void usb_audio_set_disconnect_callback(void (*callback)(void))
+{
+    lock_input();
+    disconnect_callback = callback;
+    unlock_input();
+}
+
 void usb_audio_set_forwarding(bool speaker_input, bool mic_output_enabled)
 {
     lock_input();
@@ -342,6 +350,14 @@ void usb_audio_write_microphone(const int16_t *samples, size_t count)
             (void)signaled;
         }
     }
+}
+
+size_t usb_audio_microphone_buffered(void)
+{
+    portENTER_CRITICAL(&microphone_lock);
+    size_t count = microphone_output.count;
+    portEXIT_CRITICAL(&microphone_lock);
+    return count;
 }
 
 void usb_audio_get_stats(usb_audio_stats_t *stats)
@@ -491,7 +507,9 @@ void tud_umount_cb(void)
     last_packet_us = 0;
     pcm_ring_reset(&input);
     reset_microphone();
+    void (*callback)(void) = disconnect_callback;
     unlock_input();
+    if (callback) callback();
 }
 
 void tud_suspend_cb(bool remote_wakeup_en)

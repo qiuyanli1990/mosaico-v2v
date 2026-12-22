@@ -1,17 +1,27 @@
+if(MOSAICO_MEETING_CLOUD_3A)
+    set(meeting_rtsa_sources "meeting_rtsa.c")
+    set(meeting_rtsa_requires aosl)
+endif()
+
 idf_component_register(
     SRCS "app_main.c" "app_state.c" "network.c" "session.c" "v2v_client.c"
          "aec_processor.c" "board_audio.c" "pcm_timeline.c"
-         "translation_protocol.c" "media.c" "usb_audio.c" "usb_uac_trace.c" "pcm_ring.c"
+         "translation_protocol.c" "media.c" "tts_speed.c" "usb_audio.c" "usb_uac_trace.c" "pcm_ring.c"
          "usb_console.c" "crash_trace.c" "display_transport.c"
          "subtitles.c" "ui_device.c"
          "usb_capture.c" "ui.c"
-         "agora_auth.c" "agora_signaling.c" "webrtc.c"
+         "agora_auth.c" "agora_signaling.c" "webrtc.c" ${meeting_rtsa_sources}
     INCLUDE_DIRS "."
     REQUIRES esp-mosaico-bsp esp_webrtc esp_peer av_render media_lib_utils
-             esp_capture esp_audio_codec esp_codec_dev usb_device_uac
+             esp_capture esp_audio_codec esp_codec_dev espressif__esp_audio_effects usb_device_uac
              esp_event esp_wifi esp_netif esp_http_client esp_timer esp_app_format
              nvs_flash espressif__cjson espressif__esp-sr mbedtls lwip console
-             espressif__tinyusb)
+             espressif__tinyusb
+    PRIV_REQUIRES ${meeting_rtsa_requires})
+
+if(MOSAICO_MEETING_CLOUD_3A)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/meeting_rtsa.cmake")
+endif()
 
 # Retain the panic frame before UART printing; USB CDC cannot run in panic.
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_panic_handler")

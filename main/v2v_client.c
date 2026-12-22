@@ -127,7 +127,7 @@ static esp_err_t request(esp_http_client_method_t method, const char *path,
 
 esp_err_t v2v_join(const char *channel, const char *source_language,
                    const char *device_uid, const char *target_language,
-                   const char *voice_id, char *agent_id, size_t capacity)
+                   const char *voice_id, bool cloud_3a, char *agent_id, size_t capacity)
 {
     if (!channel || !source_language || !device_uid || !target_language ||
         !agent_id || !capacity) {
@@ -138,9 +138,10 @@ esp_err_t v2v_join(const char *channel, const char *source_language,
     agent_id[0] = '\0';
     translation_request_t configuration = {
         .channel = channel, .device_uid = device_uid,
-        .agent_uid = TRANSLATOR_AGENT_UID, .voice_id = voice_id, .tts_speed = 1.3f,
+        .agent_uid = TRANSLATOR_AGENT_UID, .voice_id = voice_id,
         .source_language = source_language, .target_language = target_language,
         .tts_enabled = tts_enabled,
+        .cloud_3a = cloud_3a,
         .idle_timeout = TRANSLATOR_IDLE_TIMEOUT_SECONDS,
     };
     char *body = translation_join_json(&configuration);

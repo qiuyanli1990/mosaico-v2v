@@ -1,4 +1,5 @@
 #include "media.h"
+#include <inttypes.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
@@ -8,12 +9,17 @@
 #include "esp_audio_dec_default.h"
 #include "esp_audio_enc_default.h"
 #include "esp_log.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include "freertos/task.h"
 #include "session.h"
 #include "network.h"
 #include "media_lib_adapter.h"
 #include "media_lib_os.h"
 #include "usb_audio.h"
 #include "usb_capture.h"
+#include "tts_speed.h"
 
 static esp_capture_handle_t captures[MEDIA_SOURCE_COUNT];
 static av_render_handle_t players[MEDIA_SOURCE_COUNT];
@@ -22,11 +28,69 @@ static atomic_bool enabled[MEDIA_SOURCE_COUNT];
 static atomic_uint volume = MEDIA_DEFAULT_SPEAKER_VOLUME;
 static atomic_uint rendered_frames[MEDIA_SOURCE_COUNT];
 static atomic_bool portable_mode;
+static atomic_bool playback_ready;
+/* Room for 500 Opus packets (10 s at 20 ms) plus queue metadata per direction.
+ * Buffer compressed data before decoding so a burst does not block the RTC task. */
+#define TTS_OPUS_FIFO_BYTES (768 * 1024)
+
+static atomic_uint render_generation[MEDIA_SOURCE_COUNT];
+static SemaphoreHandle_t render_locks[MEDIA_SOURCE_COUNT];
 typedef struct {
     media_source_t source;
     av_render_audio_frame_info_t info;
     bool opened;
+    unsigned generation;
+    tts_speed_t speed;
+    int64_t next_metrics_us;
 } gated_render_t;
+static gated_render_t *gates[MEDIA_SOURCE_COUNT];
+
+static bool gate_allowed(gated_render_t *gate)
+{
+    return atomic_load(&enabled[gate->source]) && session_playback_allowed() && network_is_connected();
+}
+
+static bool gate_sink(void *context, const int16_t *samples, size_t count)
+{
+    gated_render_t *gate = context;
+    if (!gate_allowed(gate) || gate->generation != atomic_load(&render_generation[gate->source]))
+        return false;
+    if (gate->source == MEDIA_SOURCE_ONBOARD_MIC && !atomic_load(&portable_mode)) {
+        usb_audio_write_microphone(samples, count);
+        return true;
+    }
+    return board_audio_write(gate->source, samples, count);
+}
+
+static void gate_sync_generation(gated_render_t *gate)
+{
+    unsigned generation = atomic_load(&render_generation[gate->source]);
+    if (gate->generation != generation || !gate_allowed(gate)) {
+        tts_speed_reset(&gate->speed);
+        gate->generation = generation;
+    }
+}
+
+static void playback_tail_task(void *context)
+{
+    (void)context;
+    for (;;) {
+        for (unsigned i = 0; i < MEDIA_SOURCE_COUNT; ++i) {
+            if (xSemaphoreTake(render_locks[i], 0) != pdTRUE) continue;
+            gated_render_t *gate = gates[i];
+            if (gate && gate->opened) {
+                gate_sync_generation(gate);
+                if (gate->speed.pending &&
+                    esp_timer_get_time() - gate->speed.last_input_us >= TTS_SPEED_TAIL_WAIT_US &&
+                    !tts_speed_flush(&gate->speed)) {
+                    ESP_LOGW("MEDIA", "TTS tail canceled or render failed (source=%u)", i);
+                }
+            }
+            xSemaphoreGive(render_locks[i]);
+        }
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
+}
 
 /* Opus and DTLS need larger stacks than the library's generic defaults. */
 static void media_thread_schedule(const char *name, media_lib_thread_cfg_t *config)
@@ -67,6 +131,9 @@ static audio_render_handle_t gate_init(void *config, int size)
     gated_render_t *gate = calloc(1, sizeof(*gate));
     if (gate) {
         *gate = *(gated_render_t *)config;
+        xSemaphoreTake(render_locks[gate->source], portMAX_DELAY);
+        gates[gate->source] = gate;
+        xSemaphoreGive(render_locks[gate->source]);
     }
     return gate;
 }
@@ -76,17 +143,19 @@ static int gate_open(audio_render_handle_t handle, av_render_audio_frame_info_t 
     gated_render_t *gate = handle;
     if (!info || info->sample_rate != BOARD_AUDIO_RATE || info->bits_per_sample != 16 ||
         (info->channel != 1 && info->channel != 2)) return ESP_FAIL;
+    xSemaphoreTake(render_locks[gate->source], portMAX_DELAY);
+    tts_speed_close(&gate->speed);
     gate->info = *info;
-    gate->opened = true;
-    return ESP_OK;
+    gate->generation = atomic_load(&render_generation[gate->source]);
+    gate->opened = tts_speed_open(&gate->speed, gate_sink, gate);
+    xSemaphoreGive(render_locks[gate->source]);
+    return gate->opened ? ESP_OK : ESP_FAIL;
 }
 
-static int gate_write(audio_render_handle_t handle, av_render_audio_frame_t *frame)
+static int gate_write_locked(gated_render_t *gate, av_render_audio_frame_t *frame)
 {
-    gated_render_t *gate = handle;
-    if (!atomic_load(&enabled[gate->source]) || !session_requested() || !network_is_connected()) {
-        return ESP_OK;
-    }
+    gate_sync_generation(gate);
+    if (!gate_allowed(gate)) return ESP_OK;
     if (!gate->opened || !frame || frame->size < 0 ||
         (frame->size && !frame->data) || frame->size % (gate->info.channel * sizeof(int16_t))) {
         return ESP_FAIL;
@@ -107,21 +176,44 @@ static int gate_write(audio_render_handle_t handle, av_render_audio_frame_t *fra
             if (gate->info.channel == 2) value = (value + input[(offset + i) * 2 + 1]) / 2;
             mono[i] = (int16_t)value;
         }
-        if (gate->source == MEDIA_SOURCE_ONBOARD_MIC && !atomic_load(&portable_mode)) {
-            usb_audio_write_microphone(mono, count);
-        } else if (!board_audio_write(gate->source, mono, count)) {
-            return ESP_FAIL;
+        size_t queued = gate->source == MEDIA_SOURCE_ONBOARD_MIC && !atomic_load(&portable_mode) ?
+                        usb_audio_microphone_buffered() : board_audio_output_buffered(gate->source);
+        if (!tts_speed_update_buffer(&gate->speed, queued) ||
+            !tts_speed_write(&gate->speed, mono, count, esp_timer_get_time())) {
+            return gate_allowed(gate) ? ESP_FAIL : ESP_OK;
         }
         offset += count;
+    }
+    if (frame->eos && !tts_speed_flush(&gate->speed)) return ESP_FAIL;
+    int64_t now = esp_timer_get_time();
+    if (frames && now >= gate->next_metrics_us) {
+        bool usb = gate->source == MEDIA_SOURCE_ONBOARD_MIC && !atomic_load(&portable_mode);
+        size_t queued = usb ? usb_audio_microphone_buffered() : board_audio_output_buffered(gate->source);
+        ESP_LOGI("MEDIA", "TTS source=%u rate=%.2f changes=%" PRIu32
+                 " queued=%u pcm_in=%" PRIu64 " pcm_out=%" PRIu64
+                 " dac_silence_missing=%" PRIu64,
+                 (unsigned)gate->source, (double)gate->speed.rate, gate->speed.rate_changes,
+                 (unsigned)queued, gate->speed.input_samples, gate->speed.output_samples,
+                 usb ? (uint64_t)0 : board_audio_output_missing(gate->source));
+        gate->next_metrics_us = now + 5000000;
     }
     if (frames) atomic_fetch_add(&rendered_frames[gate->source], 1);
     return ESP_OK;
 }
 
+static int gate_write(audio_render_handle_t handle, av_render_audio_frame_t *frame)
+{
+    gated_render_t *gate = handle;
+    xSemaphoreTake(render_locks[gate->source], portMAX_DELAY);
+    int result = gate_write_locked(gate, frame);
+    xSemaphoreGive(render_locks[gate->source]);
+    return result;
+}
+
 static int gate_latency(audio_render_handle_t handle, uint32_t *latency)
 {
     (void)handle;
-    *latency = 30; /* physical TX DMA; per-source buffering is bounded to 200 ms */
+    *latency = 60; /* TX DMA plus Sonic lookahead; sink queues remain bounded. */
     return ESP_OK;
 }
 
@@ -136,19 +228,27 @@ static int gate_info(audio_render_handle_t handle, av_render_audio_frame_info_t 
 static int gate_speed(audio_render_handle_t handle, float speed)
 {
     (void)handle;
-    return speed == 1.0f ? ESP_OK : ESP_ERR_NOT_SUPPORTED;
+    return speed == TTS_PLAYBACK_SPEED ? ESP_OK : ESP_ERR_NOT_SUPPORTED;
 }
 
 static int gate_close(audio_render_handle_t handle)
 {
     gated_render_t *gate = handle;
+    xSemaphoreTake(render_locks[gate->source], portMAX_DELAY);
     gate->opened = false;
+    tts_speed_close(&gate->speed);
+    xSemaphoreGive(render_locks[gate->source]);
     return ESP_OK;
 }
 
 static void gate_free(audio_render_handle_t handle)
 {
-    free(handle);
+    gated_render_t *gate = handle;
+    gate_close(handle);
+    xSemaphoreTake(render_locks[gate->source], portMAX_DELAY);
+    gates[gate->source] = NULL;
+    xSemaphoreGive(render_locks[gate->source]);
+    free(gate);
 }
 
 esp_err_t media_init(void)
@@ -165,13 +265,62 @@ esp_err_t media_init(void)
         esp_audio_dec_register_default() != ESP_AUDIO_ERR_OK) {
         return ESP_FAIL;
     }
-    return board_audio_init(atomic_load(&volume));
+    result = board_audio_init(atomic_load(&volume));
+    if (result != ESP_OK) return result;
+    for (unsigned i = 0; i < MEDIA_SOURCE_COUNT; ++i) {
+        render_locks[i] = xSemaphoreCreateMutex();
+        if (!render_locks[i]) return ESP_ERR_NO_MEM;
+    }
+    if (xTaskCreate(playback_tail_task, "tts_tail", 4096, NULL, 15, NULL) != pdPASS)
+        return ESP_ERR_NO_MEM;
+    atomic_store(&playback_ready, true);
+    return ESP_OK;
 }
+
+static bool open_gate(media_source_t source)
+{
+    gated_render_t gate_context = {.source = source};
+    audio_render_cfg_t config = {
+        .ops = {.init = gate_init, .open = gate_open, .write = gate_write,
+                .get_latency = gate_latency, .get_frame_info = gate_info,
+                .set_speed = gate_speed, .close = gate_close, .deinit = gate_free},
+        .cfg = &gate_context, .cfg_size = sizeof(gate_context),
+    };
+    gated_renderers[source] = audio_render_alloc_handle(&config);
+    return gated_renderers[source] != NULL;
+}
+
+#ifdef MOSAICO_MEETING_CLOUD_3A
+esp_err_t media_meeting_playback_open(void)
+{
+    media_source_t source = MEDIA_SOURCE_ONBOARD_MIC;
+    if (!atomic_load(&playback_ready) || gated_renderers[source]) return ESP_ERR_INVALID_STATE;
+    media_set_enabled(source, false);
+    atomic_store(&rendered_frames[source], 0);
+    if (!open_gate(source)) return ESP_ERR_NO_MEM;
+    av_render_audio_frame_info_t format = {
+        .sample_rate = BOARD_AUDIO_RATE, .channel = 1, .bits_per_sample = 16,
+    };
+    if (gate_open(gates[source], &format) == ESP_OK) return ESP_OK;
+    media_session_close(source);
+    return ESP_FAIL;
+}
+
+void media_meeting_playback_write(int16_t *samples, size_t count, uint32_t pts)
+{
+    gated_render_t *gate = gates[MEDIA_SOURCE_ONBOARD_MIC];
+    if (!gate) return;
+    av_render_audio_frame_t frame = {
+        .data = (uint8_t *)samples, .size = count * sizeof(*samples), .pts = pts,
+    };
+    if (gate_write(gate, &frame) != ESP_OK) ESP_LOGW("MEDIA", "RTSA TTS write failed");
+}
+#endif
 
 esp_err_t media_session_open(media_source_t source, esp_webrtc_media_provider_t *provider)
 {
     if (source < 0 || source >= MEDIA_SOURCE_COUNT || !provider ||
-        !board_audio_ready() || captures[source] || players[source]) {
+        !atomic_load(&playback_ready) || !board_audio_ready() || gated_renderers[source]) {
         return ESP_ERR_INVALID_STATE;
     }
     media_set_enabled(source, false);
@@ -186,21 +335,13 @@ esp_err_t media_session_open(media_source_t source, esp_webrtc_media_provider_t 
         captures[source] = NULL;
         return ESP_FAIL;
     }
-    gated_render_t gate_context = {.source = source};
-    audio_render_cfg_t gate_config = {
-        .ops = {.init = gate_init, .open = gate_open, .write = gate_write,
-                .get_latency = gate_latency, .get_frame_info = gate_info,
-                .set_speed = gate_speed, .close = gate_close, .deinit = gate_free},
-        .cfg = &gate_context, .cfg_size = sizeof(gate_context),
-    };
-    gated_renderers[source] = audio_render_alloc_handle(&gate_config);
-    if (!gated_renderers[source]) {
+    if (!open_gate(source)) {
         media_session_close(source);
         return ESP_ERR_NO_MEM;
     }
     av_render_cfg_t config = {
         .audio_render = gated_renderers[source],
-        .audio_raw_fifo_size = 4 * 1024,
+        .audio_raw_fifo_size = TTS_OPUS_FIFO_BYTES,
         .audio_render_fifo_size = 16 * 1024,
         .allow_drop_data = false,
     };
@@ -214,9 +355,10 @@ esp_err_t media_session_open(media_source_t source, esp_webrtc_media_provider_t 
     *provider = (esp_webrtc_media_provider_t) {
         .capture = captures[source], .player = players[source]
     };
-    ESP_LOGI("MEDIA", "%s capture -> 48 kHz mono Opus; downlink=%s",
+    ESP_LOGI("MEDIA", "%s capture -> 48 kHz mono Opus; TTS playback=1.0-%.2fx adaptive pitch=1.0; downlink=%s",
              atomic_load(&portable_mode) ? "AEC onboard microphone (selected direction)" :
              source == MEDIA_SOURCE_USB_SPEAKER ? "USB speaker" : "AEC onboard microphone",
+             (double)TTS_PLAYBACK_SPEED,
              atomic_load(&portable_mode) || source == MEDIA_SOURCE_USB_SPEAKER ?
              "ES8311 mono mixer" : "USB microphone");
     return ESP_OK;
@@ -242,12 +384,25 @@ void media_session_close(media_source_t source)
     }
 }
 
+bool media_flush(media_source_t source)
+{
+    if (source < 0 || source >= MEDIA_SOURCE_COUNT) return false;
+    media_set_enabled(source, false);
+    if (players[source] && av_render_flush(players[source]) != ESP_OK) return false;
+    xSemaphoreTake(render_locks[source], portMAX_DELAY);
+    if (gates[source]) tts_speed_reset(&gates[source]->speed);
+    xSemaphoreGive(render_locks[source]);
+    return true;
+}
+
 void media_set_enabled(media_source_t source, bool allow)
 {
     if (source < 0 || source >= MEDIA_SOURCE_COUNT) {
         return;
     }
-    atomic_store(&enabled[source], allow);
+    allow = allow && session_playback_allowed();
+    if (atomic_exchange(&enabled[source], allow) != allow)
+        atomic_fetch_add(&render_generation[source], 1);
     /* Live meetings return the reverse translation to USB. Only the speaker-side
      * translation is local DAC output; travel mode mixes both directions. */
     board_audio_set_output_enabled(source, allow &&

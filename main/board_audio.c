@@ -27,6 +27,8 @@
 #define REFERENCE_SAMPLES 12000
 #define AEC_MAX_SAMPLES 1536
 #define REFERENCE_LOOKAHEAD 480          /* wait 10 ms for completed TX callbacks */
+#define CLOUD_FRAME_VALUES (BOARD_CLOUD_3A_SAMPLES * 2)
+#define CLOUD_CAPTURE_VALUES (CLOUD_FRAME_VALUES * 6)
 
 static const char *TAG = "BOARD_AUDIO";
 static esp_codec_dev_handle_t codec;
@@ -38,7 +40,9 @@ static atomic_uint input_level;
 static atomic_uint dma_event_drops;
 static atomic_bool ready;
 static bool output_enabled[BOARD_AUDIO_SOURCES];
+static uint64_t output_missing[BOARD_AUDIO_SOURCES];
 static int input_source = -1;
+static bool cloud_3a;
 static uint32_t route_generation;
 static int64_t route_since;
 static int64_t last_speech_us;
@@ -60,6 +64,8 @@ static dma_clock_t rx_clock, tx_clock = {.reference = true};
 
 /* ISR queue storage is internal RAM. Software PCM histories live in PSRAM. */
 static EXT_RAM_BSS_ATTR int16_t captured_storage[CAPTURE_SAMPLES];
+static EXT_RAM_BSS_ATTR int16_t cloud_capture_storage[CLOUD_CAPTURE_VALUES];
+static pcm_ring_t cloud_capture = {.samples = cloud_capture_storage, .capacity = CLOUD_CAPTURE_VALUES};
 static EXT_RAM_BSS_ATTR int16_t input_storage[BOARD_AUDIO_SOURCES][CAPTURE_SAMPLES];
 static EXT_RAM_BSS_ATTR int16_t output_storage[BOARD_AUDIO_SOURCES][PLAYBACK_SAMPLES];
 static EXT_RAM_BSS_ATTR int16_t reference_storage[REFERENCE_SAMPLES];
@@ -148,6 +154,9 @@ static void input_task(void *argument)
             if (mic_end && frame.start != mic_end) {
                 ++mic_gaps;
                 pcm_ring_reset(&captured);
+                xSemaphoreTake(routing_lock, portMAX_DELAY);
+                pcm_ring_reset(&cloud_capture);
+                xSemaphoreGive(routing_lock);
                 reset_pending = true;
             }
             if (!captured.count) mic_start = frame.start;
@@ -160,7 +169,39 @@ static void input_task(void *argument)
                 reset_pending = true;
             }
         }
-        while (captured.count >= count + REFERENCE_LOOKAHEAD) {
+        for (;;) {
+            xSemaphoreTake(routing_lock, portMAX_DELAY);
+            bool cloud = cloud_3a;
+            uint32_t generation = route_generation;
+            xSemaphoreGive(routing_lock);
+            size_t frame_samples = cloud ? BOARD_CLOUD_3A_SAMPLES * 3 : count;
+            if (captured.count < frame_samples + REFERENCE_LOOKAHEAD) break;
+            if (cloud) {
+                pcm_ring_read(&captured, raw, frame_samples);
+                size_t available = pcm_timeline_read(&reference,
+                    mic_start - CONFIG_TRANSLATOR_AEC_REF_DELAY_MS * 48, aligned_ref, frame_samples);
+                reference_missing += frame_samples - available;
+                /* Convert both channels together so the 3:1 decimation preserves alignment. */
+                for (size_t i = 0; i < BOARD_CLOUD_3A_SAMPLES; ++i) {
+                    size_t at = i * 3;
+                    clean[2 * i] = ((int32_t)raw[at] + raw[at + 1] + raw[at + 2]) / 3;
+                    clean[2 * i + 1] = ((int32_t)aligned_ref[at] + aligned_ref[at + 1] +
+                                         aligned_ref[at + 2]) / 3;
+                }
+                unsigned raw_value = peak(raw, frame_samples);
+                if (raw_value > raw_peak) raw_peak = raw_value;
+                atomic_store(&input_level, raw_value * 100 / 32768);
+                xSemaphoreTake(routing_lock, portMAX_DELAY);
+                if (cloud_3a && input_source == 1 && route_generation == generation &&
+                    mic_start >= route_since) {
+                    pcm_ring_write(&cloud_capture, clean, CLOUD_FRAME_VALUES);
+                    sent[1] += frame_samples;
+                }
+                xSemaphoreGive(routing_lock);
+                mic_start += frame_samples;
+                if (dsp_has_history) reset_pending = true;
+                continue;
+            }
             pcm_ring_read(&captured, raw, count);
             size_t available = pcm_timeline_read(&reference,
                 mic_start - CONFIG_TRANSLATOR_AEC_REF_DELAY_MS * 48, aligned_ref, count);
@@ -214,7 +255,7 @@ static void input_task(void *argument)
             int selected = input_source;
             /* Slice a frame at the exact UI turn boundary. Keep the new
              * speaker's first syllable without forwarding pre-turn samples. */
-            if (selected >= 0 && mic_start + (int64_t)count > route_since) {
+            if (!cloud_3a && selected >= 0 && mic_start + (int64_t)count > route_since) {
                 size_t offset = route_since > mic_start ? (size_t)(route_since - mic_start) : 0;
                 pcm_ring_write(&inputs[selected], clean + offset, count - offset);
                 sent[selected] += count - offset;
@@ -256,6 +297,10 @@ static void output_task(void *argument)
         xSemaphoreTake(routing_lock, portMAX_DELAY);
         size_t a = output_enabled[0] ? pcm_ring_read(&outputs[0], first, DMA_SAMPLES) : 0;
         size_t b = output_enabled[1] ? pcm_ring_read(&outputs[1], second, DMA_SAMPLES) : 0;
+        size_t counts[BOARD_AUDIO_SOURCES] = {a, b};
+        for (unsigned i = 0; i < BOARD_AUDIO_SOURCES; ++i) {
+            if (output_enabled[i]) output_missing[i] += DMA_SAMPLES - counts[i];
+        }
         xSemaphoreGive(routing_lock);
         memset(first + a, 0, (DMA_SAMPLES - a) * sizeof(*first));
         memset(second + b, 0, (DMA_SAMPLES - b) * sizeof(*second));
@@ -364,8 +409,33 @@ void board_audio_set_route(int source)
         ++route_generation;
         route_since = sample_tick();
         for (unsigned i = 0; i < BOARD_AUDIO_SOURCES; ++i) pcm_ring_reset(&inputs[i]);
+        pcm_ring_reset(&cloud_capture);
     }
     xSemaphoreGive(routing_lock);
+}
+
+void board_audio_set_cloud_3a(bool enabled)
+{
+    if (!routing_lock) return;
+    xSemaphoreTake(routing_lock, portMAX_DELAY);
+    if (cloud_3a != enabled) {
+        cloud_3a = enabled;
+        pcm_ring_reset(&cloud_capture);
+        pcm_ring_reset(&inputs[1]);
+        route_since = sample_tick();
+        ++route_generation;
+    }
+    xSemaphoreGive(routing_lock);
+}
+
+bool board_audio_read_cloud_3a(int16_t samples[CLOUD_FRAME_VALUES])
+{
+    if (!routing_lock || !samples) return false;
+    xSemaphoreTake(routing_lock, portMAX_DELAY);
+    bool ready = cloud_3a && input_source == 1 && cloud_capture.count >= CLOUD_FRAME_VALUES;
+    if (ready) pcm_ring_read(&cloud_capture, samples, CLOUD_FRAME_VALUES);
+    xSemaphoreGive(routing_lock);
+    return ready;
 }
 
 void board_audio_set_output_enabled(unsigned source, bool enabled)
@@ -380,6 +450,24 @@ void board_audio_set_output_enabled(unsigned source, bool enabled)
         ++route_generation;
     }
     xSemaphoreGive(routing_lock);
+}
+
+size_t board_audio_output_buffered(unsigned source)
+{
+    if (!routing_lock || source >= BOARD_AUDIO_SOURCES) return 0;
+    xSemaphoreTake(routing_lock, portMAX_DELAY);
+    size_t count = outputs[source].count;
+    xSemaphoreGive(routing_lock);
+    return count;
+}
+
+uint64_t board_audio_output_missing(unsigned source)
+{
+    if (!routing_lock || source >= BOARD_AUDIO_SOURCES) return 0;
+    xSemaphoreTake(routing_lock, portMAX_DELAY);
+    uint64_t count = output_missing[source];
+    xSemaphoreGive(routing_lock);
+    return count;
 }
 
 bool board_audio_write(unsigned source, const int16_t *samples, size_t count)
