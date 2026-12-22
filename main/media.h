@@ -16,8 +16,8 @@ esp_err_t media_init(void);
 esp_err_t media_session_open(media_source_t source, esp_webrtc_media_provider_t *provider);
 void media_session_close(media_source_t source);
 #ifdef MOSAICO_MEETING_CLOUD_3A
-esp_err_t media_meeting_playback_open(void);
-void media_meeting_playback_write(int16_t *samples, size_t count, uint32_t pts);
+esp_err_t media_rtsa_playback_open(media_source_t source);
+void media_rtsa_playback_write(media_source_t source, int16_t *samples, size_t count, uint32_t pts);
 #endif
 bool media_flush(media_source_t source);
 void media_set_enabled(media_source_t source, bool enabled);

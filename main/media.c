@@ -291,10 +291,10 @@ static bool open_gate(media_source_t source)
 }
 
 #ifdef MOSAICO_MEETING_CLOUD_3A
-esp_err_t media_meeting_playback_open(void)
+esp_err_t media_rtsa_playback_open(media_source_t source)
 {
-    media_source_t source = MEDIA_SOURCE_ONBOARD_MIC;
-    if (!atomic_load(&playback_ready) || gated_renderers[source]) return ESP_ERR_INVALID_STATE;
+    if (!atomic_load(&playback_ready) || !board_audio_ready() || gated_renderers[source])
+        return ESP_ERR_INVALID_STATE;
     media_set_enabled(source, false);
     atomic_store(&rendered_frames[source], 0);
     if (!open_gate(source)) return ESP_ERR_NO_MEM;
@@ -306,9 +306,9 @@ esp_err_t media_meeting_playback_open(void)
     return ESP_FAIL;
 }
 
-void media_meeting_playback_write(int16_t *samples, size_t count, uint32_t pts)
+void media_rtsa_playback_write(media_source_t source, int16_t *samples, size_t count, uint32_t pts)
 {
-    gated_render_t *gate = gates[MEDIA_SOURCE_ONBOARD_MIC];
+    gated_render_t *gate = gates[source];
     if (!gate) return;
     av_render_audio_frame_t frame = {
         .data = (uint8_t *)samples, .size = count * sizeof(*samples), .pts = pts,

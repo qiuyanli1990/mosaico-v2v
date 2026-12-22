@@ -192,10 +192,10 @@ static void input_task(void *argument)
                 if (raw_value > raw_peak) raw_peak = raw_value;
                 atomic_store(&input_level, raw_value * 100 / 32768);
                 xSemaphoreTake(routing_lock, portMAX_DELAY);
-                if (cloud_3a && input_source == 1 && route_generation == generation &&
+                if (cloud_3a && input_source >= 0 && route_generation == generation &&
                     mic_start >= route_since) {
                     pcm_ring_write(&cloud_capture, clean, CLOUD_FRAME_VALUES);
-                    sent[1] += frame_samples;
+                    sent[input_source] += frame_samples;
                 }
                 xSemaphoreGive(routing_lock);
                 mic_start += frame_samples;
@@ -421,21 +421,24 @@ void board_audio_set_cloud_3a(bool enabled)
     if (cloud_3a != enabled) {
         cloud_3a = enabled;
         pcm_ring_reset(&cloud_capture);
-        pcm_ring_reset(&inputs[1]);
+        for (unsigned i = 0; i < BOARD_AUDIO_SOURCES; ++i) pcm_ring_reset(&inputs[i]);
         route_since = sample_tick();
         ++route_generation;
     }
     xSemaphoreGive(routing_lock);
 }
 
-bool board_audio_read_cloud_3a(int16_t samples[CLOUD_FRAME_VALUES])
+int board_audio_read_cloud_3a(int16_t samples[CLOUD_FRAME_VALUES])
 {
-    if (!routing_lock || !samples) return false;
+    if (!routing_lock || !samples) return -1;
     xSemaphoreTake(routing_lock, portMAX_DELAY);
-    bool ready = cloud_3a && input_source == 1 && cloud_capture.count >= CLOUD_FRAME_VALUES;
-    if (ready) pcm_ring_read(&cloud_capture, samples, CLOUD_FRAME_VALUES);
+    int source = -1;
+    if (cloud_3a && input_source >= 0 && cloud_capture.count >= CLOUD_FRAME_VALUES) {
+        source = input_source;
+        pcm_ring_read(&cloud_capture, samples, CLOUD_FRAME_VALUES);
+    }
     xSemaphoreGive(routing_lock);
-    return ready;
+    return source;
 }
 
 void board_audio_set_output_enabled(unsigned source, bool enabled)
@@ -446,7 +449,10 @@ void board_audio_set_output_enabled(unsigned source, bool enabled)
         output_enabled[source] = enabled;
         pcm_ring_reset(&outputs[source]);
         pcm_ring_reset(&inputs[source]);
-        if (input_source == (int)source) route_since = sample_tick();
+        if (input_source == (int)source) {
+            route_since = sample_tick();
+            pcm_ring_reset(&cloud_capture);
+        }
         ++route_generation;
     }
     xSemaphoreGive(routing_lock);

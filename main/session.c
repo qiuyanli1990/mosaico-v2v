@@ -13,7 +13,7 @@
 #include "freertos/task.h"
 #include "media.h"
 #ifdef MOSAICO_MEETING_CLOUD_3A
-#include "meeting_rtsa.h"
+#include "cloud_3a_rtsa.h"
 #endif
 #include "network.h"
 #include "nvs.h"
@@ -67,7 +67,8 @@ static const worker_t workers[SESSION_COUNT] = {
 static bool worker_uses_cloud_3a(media_source_t source)
 {
 #ifdef MOSAICO_MEETING_CLOUD_3A
-    return active_mode == SESSION_MODE_LIVE_MEETING && source == MEDIA_SOURCE_ONBOARD_MIC;
+    return active_mode == SESSION_MODE_PORTABLE ||
+           (active_mode == SESSION_MODE_LIVE_MEETING && source == MEDIA_SOURCE_ONBOARD_MIC);
 #else
     (void)source;
     return false;
@@ -77,7 +78,7 @@ static bool worker_uses_cloud_3a(media_source_t source)
 static bool worker_connected(media_source_t source)
 {
 #ifdef MOSAICO_MEETING_CLOUD_3A
-    if (worker_uses_cloud_3a(source)) return meeting_rtsa_connected();
+    if (worker_uses_cloud_3a(source)) return cloud_3a_rtsa_connected(source);
 #endif
     return translator_webrtc_connected(source);
 }
@@ -85,7 +86,7 @@ static bool worker_connected(media_source_t source)
 static bool worker_failed(media_source_t source)
 {
 #ifdef MOSAICO_MEETING_CLOUD_3A
-    if (worker_uses_cloud_3a(source)) return meeting_rtsa_failed();
+    if (worker_uses_cloud_3a(source)) return cloud_3a_rtsa_failed(source);
 #endif
     return translator_webrtc_failed(source);
 }
@@ -239,12 +240,12 @@ static esp_err_t stop_workers(void)
 {
     media_set_enabled(MEDIA_SOURCE_USB_SPEAKER, false);
     media_set_enabled(MEDIA_SOURCE_ONBOARD_MIC, false);
-    translator_webrtc_stop(MEDIA_SOURCE_USB_SPEAKER);
 #ifdef MOSAICO_MEETING_CLOUD_3A
-    if (worker_uses_cloud_3a(MEDIA_SOURCE_ONBOARD_MIC)) meeting_rtsa_stop();
-    else
+    cloud_3a_rtsa_stop();
 #endif
-    translator_webrtc_stop(MEDIA_SOURCE_ONBOARD_MIC);
+    for (unsigned i = 0; i < worker_count; ++i) {
+        if (!worker_uses_cloud_3a(workers[i].source)) translator_webrtc_stop(workers[i].source);
+    }
     active = false;
     running = false;
     worker_count = 0;
@@ -347,7 +348,7 @@ static esp_err_t start_worker(const worker_t *worker, const char *channel,
     }
     crash_trace_mark(CRASH_TRACE_SESSION, CRASH_STAGE_WEBRTC, worker->source);
 #ifdef MOSAICO_MEETING_CLOUD_3A
-    if (cloud_3a) result = meeting_rtsa_start(channel, worker->device_uid);
+    if (cloud_3a) result = cloud_3a_rtsa_start(worker->source, channel, worker->device_uid);
     else
 #endif
         result = translator_webrtc_start(worker->source, channel, worker->device_uid);
@@ -560,7 +561,7 @@ static void session_task(void *argument)
             for (unsigned i = 0; i < worker_count; ++i) {
 #ifdef MOSAICO_MEETING_CLOUD_3A
                 if (worker_uses_cloud_3a(workers[i].source)) {
-                    meeting_rtsa_query();
+                    cloud_3a_rtsa_query(workers[i].source);
                     continue;
                 }
 #endif

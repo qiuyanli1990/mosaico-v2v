@@ -15,8 +15,8 @@ bool board_audio_ready(void);
 void board_audio_set_volume(unsigned volume);
 void board_audio_set_route(int source);
 void board_audio_set_cloud_3a(bool enabled);
-/* One interleaved 16 kHz frame. False when a complete new frame is unavailable. */
-bool board_audio_read_cloud_3a(int16_t samples[BOARD_CLOUD_3A_SAMPLES * 2]);
+/* Read one interleaved 16 kHz frame and return its route, or -1 if unavailable. */
+int board_audio_read_cloud_3a(int16_t samples[BOARD_CLOUD_3A_SAMPLES * 2]);
 void board_audio_set_output_enabled(unsigned source, bool enabled);
 bool board_audio_write(unsigned source, const int16_t *samples, size_t count);
 size_t board_audio_output_buffered(unsigned source);

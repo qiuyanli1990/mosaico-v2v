@@ -1,5 +1,5 @@
 if(NOT IDF_TARGET STREQUAL "esp32s31")
-    message(FATAL_ERROR "The Meeting RTSA SDK is built for ESP32-S31 RISC-V")
+    message(FATAL_ERROR "The cloud 3A RTSA SDK is built for ESP32-S31 RISC-V")
 endif()
 
 include("${MOSAICO_RTSA_SDK_DIR}/porting/mbedtls_wrapper/CMakeLists.txt")

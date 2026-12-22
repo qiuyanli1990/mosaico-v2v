@@ -1,6 +1,6 @@
 if(MOSAICO_MEETING_CLOUD_3A)
-    set(meeting_rtsa_sources "meeting_rtsa.c")
-    set(meeting_rtsa_requires aosl)
+    set(cloud_3a_rtsa_sources "cloud_3a_rtsa.c")
+    set(cloud_3a_rtsa_requires aosl)
 endif()
 
 idf_component_register(
@@ -10,17 +10,17 @@ idf_component_register(
          "usb_console.c" "crash_trace.c" "display_transport.c"
          "subtitles.c" "ui_device.c"
          "usb_capture.c" "ui.c"
-         "agora_auth.c" "agora_signaling.c" "webrtc.c" ${meeting_rtsa_sources}
+         "agora_auth.c" "agora_signaling.c" "webrtc.c" ${cloud_3a_rtsa_sources}
     INCLUDE_DIRS "."
     REQUIRES esp-mosaico-bsp esp_webrtc esp_peer av_render media_lib_utils
              esp_capture esp_audio_codec esp_codec_dev espressif__esp_audio_effects usb_device_uac
              esp_event esp_wifi esp_netif esp_http_client esp_timer esp_app_format
              nvs_flash espressif__cjson espressif__esp-sr mbedtls lwip console
              espressif__tinyusb
-    PRIV_REQUIRES ${meeting_rtsa_requires})
+    PRIV_REQUIRES ${cloud_3a_rtsa_requires})
 
 if(MOSAICO_MEETING_CLOUD_3A)
-    include("${CMAKE_CURRENT_SOURCE_DIR}/meeting_rtsa.cmake")
+    include("${CMAKE_CURRENT_SOURCE_DIR}/cloud_3a_rtsa.cmake")
 endif()
 
 # Retain the panic frame before UART printing; USB CDC cannot run in panic.

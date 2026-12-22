@@ -7,14 +7,14 @@ set(EXTRA_COMPONENT_DIRS
     "${CMAKE_CURRENT_LIST_DIR}/third_party/esp-webrtc-solution/components/av_render"
     "${CMAKE_CURRENT_LIST_DIR}/third_party/esp-webrtc-solution/components/media_lib_utils"
     "${CMAKE_CURRENT_LIST_DIR}/third_party/esp-webrtc-solution/components/webrtc_utils")
-option(MOSAICO_MEETING_CLOUD_3A "Use RTSA cloud 3A for the Live meeting microphone" OFF)
+option(MOSAICO_MEETING_CLOUD_3A "Use RTSA cloud 3A in channels that capture the onboard microphone" ON)
 if(MOSAICO_MEETING_CLOUD_3A)
     set(MOSAICO_AOSL_DIR "" CACHE PATH "Path to the ESP-IDF AOSL component")
     set(MOSAICO_RTSA_SDK_DIR "${CMAKE_CURRENT_LIST_DIR}/.tools/rtsa-s31/agora_rtsa_sdk/agora_sdk"
         CACHE PATH "Path to the ESP32-S31 RTSA agora_sdk directory")
     if(NOT EXISTS "${MOSAICO_AOSL_DIR}/CMakeLists.txt" OR
        NOT EXISTS "${MOSAICO_RTSA_SDK_DIR}/lib/riscv32/libagora-rtc-sdk.a")
-        message(FATAL_ERROR "Meeting cloud 3A requires the ESP32-S31 RTSA SDK and -D MOSAICO_AOSL_DIR")
+        message(FATAL_ERROR "Cloud 3A requires the ESP32-S31 RTSA SDK and -D MOSAICO_AOSL_DIR")
     endif()
     list(APPEND EXTRA_COMPONENT_DIRS "${MOSAICO_AOSL_DIR}")
     set(COMPONENTS main aosl)

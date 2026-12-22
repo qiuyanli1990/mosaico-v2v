@@ -6,7 +6,7 @@ USB audio and three translation modes.
 Current release: **v10**. TTS uses server-side burst delivery and adaptive
 playback up to 1.5x across all three modes. Media stops playback on USB
 disconnect and resumes automatically on reconnect if the session is still
-active. Live meeting supports an optional cloud 3A build.
+active. Live meeting and Travel use cloud 3A for onboard microphone capture.
 
 | Mode | Audio source and behavior | V2V rooms |
 | --- | --- | --- |
@@ -119,27 +119,28 @@ over the build-time fallback values.
 on subsequent builds too. Keep it, generated `sdkconfig`, and firmware images
 containing credentials out of Git.
 
-Configure the target and build through the project wrapper:
+Prepare the RTSA and AOSL dependencies described in [Onboard microphone cloud 3A](#onboard-microphone-cloud-3a), then configure the target and build:
 
 ```sh
-bash scripts/idf.sh --preview set-target esp32s31
+bash scripts/idf.sh -D MOSAICO_AOSL_DIR=/path/to/components/aosl --preview set-target esp32s31
 bash scripts/idf.sh build
 ```
 
 The first configuration downloads the managed components. The resulting
 application is `build/mosaico_translator.bin`, accompanied by its ELF, the
-bootloader and partition table. The standard and cloud 3A images fit the 8 MiB application partition. Build success does not contact V2V or start an Agent.
+bootloader and partition table. The local AEC and cloud 3A images fit the 8 MiB application partition. Build success does not contact V2V or start an Agent.
 
 After creating a new clone, run bootstrap again. Do not copy another clone's
 Python environment or build directory: they contain paths to their own clone.
 
-## Live meeting cloud 3A
+## Onboard microphone cloud 3A
 
-The standard build uses local echo cancellation. The cloud 3A build sends
-16 kHz, 16-bit interleaved PCM from the onboard microphone and the speaker
-reference, with one 20 ms frame per send. It requests cloud AEC, ANS and AGC
-for that direction. RTSA decodes G.722 replies for USB microphone playback.
-The USB-to-speaker direction uses WHIP.
+The default build sends 16 kHz, 16-bit interleaved PCM from the onboard
+microphone and speaker reference in 20 ms frames. It requests cloud AEC,
+ANS and AGC for the Live meeting microphone channel and both Travel channels.
+Travel sends microphone frames to the selected language channel and silence to the other. RTSA
+decodes G.722 replies for USB microphone playback in Live meeting and for
+board speaker playback in Travel. Channels that take audio from USB use WHIP.
 
 Extract the ESP32-S31 RISC-V RTSA v1.10.1 package under `.tools/rtsa-s31`.
 The expected SDK root is `.tools/rtsa-s31/agora_rtsa_sdk/agora_sdk`.
@@ -149,7 +150,7 @@ Provide the path to a compatible ESP-IDF AOSL component:
 bash scripts/idf.sh -D MOSAICO_MEETING_CLOUD_3A=ON -D MOSAICO_AOSL_DIR=/path/to/components/aosl build
 ```
 
-Use `-D MOSAICO_MEETING_CLOUD_3A=OFF` to select the standard build again.
+Use `-D MOSAICO_MEETING_CLOUD_3A=OFF` for a local AEC build without RTSA.
 The V2V service must support the cloud 3A parameters for your project.
 Server activation and acoustic results require validation on your deployment.
 [RTSA SDK for ESP32-S31](https://download.agora.io/rtsasdk/release/Agora-RTSALite-SRmRcAcAjCEm-riscv32-rtos-elf-16-esp32s31-v1.10.1-20261030_172053-JOB-WEB-522.tgz)

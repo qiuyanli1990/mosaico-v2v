@@ -45,7 +45,7 @@ void usb_capture_set_portable_input(int source)
     atomic_store(&portable_input, source);
     atomic_fetch_add(&routing_revision, 1);
     update_route();
-    ESP_LOGI("USB_CAPTURE", "Travel send route=%d (ADC/AEC continue running)", source);
+    ESP_LOGI("USB_CAPTURE", "Travel microphone route=%d", source);
 }
 
 void usb_capture_set_enabled(unsigned source, bool allow)
