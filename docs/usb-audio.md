@@ -1,9 +1,8 @@
 # USB audio configuration and diagnostics
 
 The USB OTG connector exposes UAC2 audio and a CDC serial console. The USB
-product and audio interface names are `mosaico`. Device revision `0x0105`,
-profile `hs-feedback-1ms-v3`, includes the Media compatibility repair confirmed
-on an M1 Mac running macOS 26.7.1.
+product and audio interface names are `mosaico`. This build uses device
+revision `0x0110` and profile `mic-direct-v8`.
 
 ## Endpoints
 
@@ -40,7 +39,7 @@ during configuration instead of silently applying to different code.
 ## Reading runtime counters
 
 Disconnect/reconnect after flashing and check the CDC banner for
-`rev=0105 profile=hs-feedback-1ms-v3`. A changed boot ID means a reboot;
+`rev=0110 profile=mic-direct-v8`. A changed boot ID means a reboot;
 an unchanged boot ID with a later uptime means a CDC reconnection.
 
 Select `mosaico` as playback output and play continuous speech or music for

@@ -196,6 +196,48 @@ static bool numeric_uid(const char *uid)
     return value > 0 && value <= 0xffffffffULL;
 }
 
+static bool add_tts_delivery_parameters(cJSON *parameters, cJSON *rtc)
+{
+    /* V2V expects the SDK parameters as a JSON string. */
+    static const char rtc_sdk_params[] =
+        "{\"che.audio.acm_ptime\":20,"
+        "\"che.audio.deliver_mute_data_for_fake_adm\":false,"
+        "\"che.audio.extra_send_frames_per_interval_for_fake_adm\":2}";
+    return cJSON_AddStringToObject(parameters, "audio_scenario", "default") &&
+        cJSON_AddStringToObject(parameters, "agent_rtc_sdk_params", rtc_sdk_params) &&
+        cJSON_AddNumberToObject(rtc, "extra_send_ms", 10000) &&
+        cJSON_AddStringToObject(rtc, "flush_by_unpub", "true") &&
+        cJSON_AddBoolToObject(rtc, "reset_extra_send_ms_by_turn_changed", true);
+}
+
+static bool add_cloud_3a_parameters(cJSON *parameters, cJSON *rtc)
+{
+    cJSON *audio = cJSON_AddObjectToObject(parameters, "audio3a_downstream");
+    return audio &&
+        cJSON_AddStringToObject(parameters, "output_audio_codec", "G722") &&
+        cJSON_AddNumberToObject(rtc, "subscribe_audio_num_of_channels", 2) &&
+        cJSON_AddBoolToObject(audio, "interleaved_reverse_stream", true) &&
+        cJSON_AddNumberToObject(audio, "sample_rate", 16000) &&
+        cJSON_AddBoolToObject(audio, "passthrough", false) &&
+        cJSON_AddBoolToObject(audio, "enable_aec", true) &&
+        cJSON_AddStringToObject(audio, "aec_filter_length", "normal") &&
+        cJSON_AddStringToObject(audio, "aec_model_type", "std_aiaec") &&
+        cJSON_AddBoolToObject(audio, "enable_aec_auto_reset", false) &&
+        cJSON_AddNumberToObject(audio, "aec_startup_max_suppress_time_in_ms", 1000) &&
+        cJSON_AddStringToObject(audio, "aiaec_suppression_mode", "chat") &&
+        cJSON_AddStringToObject(audio, "aec_suppression_mode", "aggressive") &&
+        cJSON_AddBoolToObject(audio, "enable_ans", true) &&
+        cJSON_AddStringToObject(audio, "ans_mode_type", "std_aians") &&
+        cJSON_AddStringToObject(audio, "ans_suppression_mode", "moderate") &&
+        cJSON_AddBoolToObject(audio, "enable_agc", true) &&
+        cJSON_AddNumberToObject(audio, "agc_max_digital_gain_db", 12) &&
+        cJSON_AddNumberToObject(audio, "agc_target_level_db", 6) &&
+        cJSON_AddNumberToObject(audio, "agc_curve_slope", 17) &&
+        cJSON_AddBoolToObject(audio, "enable_algorithm_log", false) &&
+        cJSON_AddStringToObject(audio, "algorithm_log_level", "error") &&
+        cJSON_AddBoolToObject(audio, "algorithm_log_verbose", false);
+}
+
 char *translation_join_json(const translation_request_t *request)
 {
     char voice_id[TRANSLATION_VOICE_ID_SIZE];
@@ -231,7 +273,10 @@ char *translation_join_json(const translation_request_t *request)
         cJSON_Delete(root);
         return NULL;
     }
-    bool ok = cJSON_AddStringToObject(root, "name", request->channel) &&
+    bool needs_rtc_params = request->tts_enabled || request->cloud_3a;
+    cJSON *rtc = needs_rtc_params ? cJSON_AddObjectToObject(parameters, "rtc") : NULL;
+    bool ok = (!needs_rtc_params || rtc) &&
+        cJSON_AddStringToObject(root, "name", request->channel) &&
         cJSON_AddStringToObject(root, "preset", "v2vt_base") &&
         cJSON_AddStringToObject(properties, "channel", request->channel) &&
         cJSON_AddStringToObject(properties, "agent_rtc_uid", request->agent_uid) &&
@@ -242,9 +287,9 @@ char *translation_join_json(const translation_request_t *request)
         cJSON_AddStringToObject(asr, "language", request->source_language) &&
         cJSON_AddStringToObject(translation, "language", request->target_language) &&
         cJSON_AddBoolToObject(tts, "enable", request->tts_enabled) &&
-        (!request->tts_enabled ||
-         (cJSON_AddStringToObject(tts, "voice_id", voice_id) &&
-          cJSON_AddNumberToObject(tts, "speed", request->tts_speed)));
+        (!request->tts_enabled || (cJSON_AddStringToObject(tts, "voice_id", voice_id) &&
+                                  add_tts_delivery_parameters(parameters, rtc))) &&
+        (!request->cloud_3a || add_cloud_3a_parameters(parameters, rtc));
     /* Certificate-disabled project: deliberately omit the RTC token field. */
     char *serialized = ok ? cJSON_PrintUnformatted(root) : NULL;
     cJSON_Delete(root);

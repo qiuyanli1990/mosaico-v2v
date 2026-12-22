@@ -3,7 +3,10 @@
 Standalone ESP32-S31 firmware for Agora V2V translation, with a touchscreen,
 USB audio and three translation modes.
 
-Current release: **v9**. This release keeps AEC active throughout an active meeting, remembers Wi-Fi credentials for automatic reconnection after reboot, and starts the display at 40% brightness.
+Current release: **v10**. TTS uses server-side burst delivery and adaptive
+playback up to 1.5x across all three modes. Media stops playback on USB
+disconnect and resumes automatically on reconnect if the session is still
+active. Live meeting supports an optional cloud 3A build.
 
 | Mode | Audio source and behavior | V2V rooms |
 | --- | --- | --- |
@@ -11,8 +14,7 @@ Current release: **v9**. This release keeps AEC active throughout an active meet
 | Live meeting | Translate meeting audio to you and your microphone audio back to the meeting | 2 |
 | Travel | Tap a language card to speak through the onboard microphone; hear the translation locally | 2 |
 
-This source snapshot includes the verified M1/macOS 26.7.1 Media fix:
-USB revision `0x0105`, profile `hs-feedback-1ms-v3`.
+USB revision `0x0110` uses the `mic-direct-v8` audio profile.
 See [source provenance](SOURCE.md) and [USB audio configuration](docs/usb-audio.md).
 
 ## Hardware and services
@@ -37,8 +39,7 @@ build outputs are **not included in this repository**. The following commands
 download them into the cloned project's own directories.
 
 The documented host is macOS. Install Python 3.10 or newer, Git, CMake, Ninja
-and Xcode Command Line Tools before starting. Host tests also require a C
-compiler with AddressSanitizer and UndefinedBehaviorSanitizer support.
+and Xcode Command Line Tools before starting.
 With Homebrew, the additional tools can be installed with:
 
 ```sh
@@ -85,7 +86,7 @@ See [THIRD_PARTY.md](THIRD_PARTY.md) for integration patches and provenance.
 | `.tools/espressif/` | bootstrap | Compiler, ROM files and Python environment |
 | `third_party/` | bootstrap | Pinned BSP and WebRTC source |
 | `managed_components/` | ESP-IDF component manager | Registry components downloaded on first configuration |
-| `build/` | build and tests | Firmware, configuration, logs and UI previews |
+| `build/` | build | Firmware and generated configuration |
 
 All these directories are ignored by Git. No existing global ESP-IDF
 installation needs to be changed or activated.
@@ -127,28 +128,31 @@ bash scripts/idf.sh build
 
 The first configuration downloads the managed components. The resulting
 application is `build/mosaico_translator.bin`, accompanied by its ELF, the
-bootloader and partition table. An image is about 3.34 MiB and fits the 8 MiB
-application partition. Build success does not contact V2V or start an Agent.
+bootloader and partition table. The standard and cloud 3A images fit the 8 MiB application partition. Build success does not contact V2V or start an Agent.
 
 After creating a new clone, run bootstrap again. Do not copy another clone's
 Python environment or build directory: they contain paths to their own clone.
 
-## Run the tests
+## Live meeting cloud 3A
 
-After a successful configuration/build has downloaded the managed components:
+The standard build uses local echo cancellation. The cloud 3A build sends
+16 kHz, 16-bit interleaved PCM from the onboard microphone and the speaker
+reference, with one 20 ms frame per send. It requests cloud AEC, ANS and AGC
+for that direction. RTSA decodes G.722 replies for USB microphone playback.
+The USB-to-speaker direction uses WHIP.
+
+Extract the ESP32-S31 RISC-V RTSA v1.10.1 package under `.tools/rtsa-s31`.
+The expected SDK root is `.tools/rtsa-s31/agora_rtsa_sdk/agora_sdk`.
+Provide the path to a compatible ESP-IDF AOSL component:
 
 ```sh
-python3 scripts/test_host.py
-python3 scripts/test_ui.py
+bash scripts/idf.sh -D MOSAICO_MEETING_CLOUD_3A=ON -D MOSAICO_AOSL_DIR=/path/to/components/aosl build
 ```
 
-The host suite runs with ASan/UBSan and covers PCM queues, audio workers,
-session lifecycle, request contracts, voice selection, USB descriptors and the
-actual prepared TinyUSB audio driver with a simulated USB controller.
-The UI suite uses the actual LVGL renderer with mocked hardware services.
-It renders previews to `build/ui-preview-v8/`; the `v8` name identifies the
-touchscreen layout, which the v9 settings update retains.
-Host tests do not measure acoustic AEC quality or replace hardware playback tests.
+Use `-D MOSAICO_MEETING_CLOUD_3A=OFF` to select the standard build again.
+The V2V service must support the cloud 3A parameters for your project.
+Server activation and acoustic results require validation on your deployment.
+[RTSA SDK for ESP32-S31](https://download.agora.io/rtsasdk/release/Agora-RTSALite-SRmRcAcAjCEm-riscv32-rtos-elf-16-esp32s31-v1.10.1-20261030_172053-JOB-WEB-522.tgz)
 
 ## Install and connect
 
@@ -162,7 +166,7 @@ download mode and select the download-mode serial port for an application-only
 update:
 
 ```sh
-bash scripts/idf.sh -p /dev/cu.usbmodemDOWNLOAD flash
+bash scripts/idf.sh -p /dev/cu.usbmodemDOWNLOAD app-flash
 ```
 
 The application then re-enumerates as a composite UAC2 audio and CDC console

@@ -25,10 +25,10 @@ typedef struct {
     const char *device_uid;
     const char *agent_uid;
     const char *voice_id;
-    float tts_speed;
     const char *source_language;
     const char *target_language;
     bool tts_enabled;
+    bool cloud_3a;
     unsigned idle_timeout;
 } translation_request_t;
 

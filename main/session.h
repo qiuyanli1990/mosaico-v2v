@@ -19,6 +19,7 @@ typedef enum {
 esp_err_t session_init(void);
 void session_request(bool start);
 bool session_requested(void);
+bool session_playback_allowed(void);
 void session_set_languages(size_t source_index, size_t target_index);
 void session_set_voice(const char *voice_id);
 /* Live meeting microphone direction; independent of the USB playback direction. */
