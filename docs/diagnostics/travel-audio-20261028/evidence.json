@@ -1,0 +1,1606 @@
+[
+  {
+    "task": "A44CM62LD99FM72LN45EM94DC56FY57C",
+    "source_directory": "/Users/qiuyanli/Downloads/A44CM62LD99FM72LN45EM94DC56FY57C",
+    "channel": "mosaico_c7875c82e69efb91c07a397b465bb639_en-cn",
+    "start_unix_seconds": 1793183702,
+    "end_unix_seconds": 1793183752,
+    "files": [
+      {
+        "filename": "audio_dump_playback_before_mixed_0_2026_10_28_103503_3532246604.wav",
+        "sha256": "24aacadf1e6a005f53ec35d3050c9c2cfc9c26bd96be87dddc98e8b224b03283",
+        "direction": "device_uplink_received_by_cloud",
+        "sample_rate": 48000,
+        "channels": 1,
+        "seconds": 44.33,
+        "samples": 2127840,
+        "rms": 4207.6568,
+        "peak": 32768,
+        "zero_percent": 1.6928,
+        "near_clip_percent_abs_ge_32700": 0.18328,
+        "five_second_windows": [
+          {
+            "start_seconds": 0,
+            "samples": 240000,
+            "rms": 1058.9417,
+            "peak": 11852,
+            "zero_percent": 1.01375,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 5,
+            "samples": 240000,
+            "rms": 1077.6553,
+            "peak": 19346,
+            "zero_percent": 0.19208,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 10,
+            "samples": 240000,
+            "rms": 1635.637,
+            "peak": 32767,
+            "zero_percent": 0.0475,
+            "near_clip_percent_abs_ge_32700": 0.00083
+          },
+          {
+            "start_seconds": 15,
+            "samples": 240000,
+            "rms": 5108.7854,
+            "peak": 32768,
+            "zero_percent": 0.03958,
+            "near_clip_percent_abs_ge_32700": 0.28625
+          },
+          {
+            "start_seconds": 20,
+            "samples": 240000,
+            "rms": 5320.638,
+            "peak": 32768,
+            "zero_percent": 0.03875,
+            "near_clip_percent_abs_ge_32700": 0.28708
+          },
+          {
+            "start_seconds": 25,
+            "samples": 240000,
+            "rms": 5755.2805,
+            "peak": 32768,
+            "zero_percent": 0.03958,
+            "near_clip_percent_abs_ge_32700": 0.37167
+          },
+          {
+            "start_seconds": 30,
+            "samples": 240000,
+            "rms": 5782.6264,
+            "peak": 32768,
+            "zero_percent": 0.02708,
+            "near_clip_percent_abs_ge_32700": 0.34333
+          },
+          {
+            "start_seconds": 35,
+            "samples": 240000,
+            "rms": 5571.1829,
+            "peak": 32768,
+            "zero_percent": 0.04333,
+            "near_clip_percent_abs_ge_32700": 0.33583
+          },
+          {
+            "start_seconds": 40,
+            "samples": 207840,
+            "rms": 3.5652,
+            "peak": 5,
+            "zero_percent": 15.6659,
+            "near_clip_percent_abs_ge_32700": 0.0
+          }
+        ]
+      },
+      {
+        "filename": "audio_dump_pre_send_proc_0.wav",
+        "sha256": "561eb80e8ffd7a55f5f8d564de06a6e638a769b79d30055c0ba62770debc8d29",
+        "direction": "cloud_TTS_to_device",
+        "sample_rate": 48000,
+        "channels": 1,
+        "seconds": 45.06,
+        "samples": 2162880,
+        "rms": 1753.8099,
+        "peak": 15307,
+        "zero_percent": 21.96853,
+        "near_clip_percent_abs_ge_32700": 0.0,
+        "five_second_windows": [
+          {
+            "start_seconds": 0,
+            "samples": 240000,
+            "rms": 1910.4404,
+            "peak": 11671,
+            "zero_percent": 16.58583,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 5,
+            "samples": 240000,
+            "rms": 1881.4563,
+            "peak": 11858,
+            "zero_percent": 6.90083,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 10,
+            "samples": 240000,
+            "rms": 2056.2322,
+            "peak": 15307,
+            "zero_percent": 8.85208,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 15,
+            "samples": 240000,
+            "rms": 1837.2604,
+            "peak": 11765,
+            "zero_percent": 8.67583,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 20,
+            "samples": 240000,
+            "rms": 1787.965,
+            "peak": 12045,
+            "zero_percent": 9.135,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 25,
+            "samples": 240000,
+            "rms": 1748.4335,
+            "peak": 14589,
+            "zero_percent": 8.89792,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 30,
+            "samples": 240000,
+            "rms": 1890.885,
+            "peak": 15092,
+            "zero_percent": 8.13542,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 35,
+            "samples": 240000,
+            "rms": 1759.8274,
+            "peak": 12291,
+            "zero_percent": 29.5975,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 40,
+            "samples": 240000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          }
+        ]
+      },
+      {
+        "filename": "soniox_asr_in.pcm",
+        "sha256": "526446c1b362b51cb6e71861cb8affd3c6c3c0f14a2678353c6d15edbd1113e0",
+        "direction": "cloud_ASR_input",
+        "sample_rate": 16000,
+        "channels": 1,
+        "seconds": 44.33,
+        "samples": 709280,
+        "rms": 3897.5497,
+        "peak": 32768,
+        "zero_percent": 1.6975,
+        "near_clip_percent_abs_ge_32700": 0.03243,
+        "five_second_windows": [
+          {
+            "start_seconds": 0,
+            "samples": 80000,
+            "rms": 1054.4045,
+            "peak": 10648,
+            "zero_percent": 1.045,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 5,
+            "samples": 80000,
+            "rms": 1008.7851,
+            "peak": 13819,
+            "zero_percent": 0.18375,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 10,
+            "samples": 80000,
+            "rms": 1512.8856,
+            "peak": 25529,
+            "zero_percent": 0.0525,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 15,
+            "samples": 80000,
+            "rms": 4715.0846,
+            "peak": 32768,
+            "zero_percent": 0.04875,
+            "near_clip_percent_abs_ge_32700": 0.04375
+          },
+          {
+            "start_seconds": 20,
+            "samples": 80000,
+            "rms": 4919.228,
+            "peak": 32768,
+            "zero_percent": 0.03625,
+            "near_clip_percent_abs_ge_32700": 0.03375
+          },
+          {
+            "start_seconds": 25,
+            "samples": 80000,
+            "rms": 5339.2475,
+            "peak": 32768,
+            "zero_percent": 0.04125,
+            "near_clip_percent_abs_ge_32700": 0.0525
+          },
+          {
+            "start_seconds": 30,
+            "samples": 80000,
+            "rms": 5358.5969,
+            "peak": 32768,
+            "zero_percent": 0.04125,
+            "near_clip_percent_abs_ge_32700": 0.0825
+          },
+          {
+            "start_seconds": 35,
+            "samples": 80000,
+            "rms": 5158.6102,
+            "peak": 32768,
+            "zero_percent": 0.0475,
+            "near_clip_percent_abs_ge_32700": 0.075
+          },
+          {
+            "start_seconds": 40,
+            "samples": 69280,
+            "rms": 3.5658,
+            "peak": 5,
+            "zero_percent": 15.65098,
+            "near_clip_percent_abs_ge_32700": 0.0
+          }
+        ]
+      }
+    ],
+    "asr_finals": [
+      {
+        "log_line": 1635,
+        "utc_time": "2026-10-28T10:35:07.140340111+00:00",
+        "text": "450789.",
+        "start_ms": 420,
+        "duration_ms": 1260,
+        "language": "en-US"
+      },
+      {
+        "log_line": 2494,
+        "utc_time": "2026-10-28T10:35:08.822554490+00:00",
+        "text": " I am ready to assist you.",
+        "start_ms": 3180,
+        "duration_ms": 1140,
+        "language": "en-US"
+      },
+      {
+        "log_line": 3341,
+        "utc_time": "2026-10-28T10:35:12.183418359+00:00",
+        "text": " Are you prepared?",
+        "start_ms": 6480,
+        "duration_ms": 1080,
+        "language": "en-US"
+      },
+      {
+        "log_line": 4170,
+        "utc_time": "2026-10-28T10:35:13.146910114+00:00",
+        "text": " We need your help.",
+        "start_ms": 7620,
+        "duration_ms": 900,
+        "language": "en-US"
+      },
+      {
+        "log_line": 4752,
+        "utc_time": "2026-10-28T10:35:14.582621693+00:00",
+        "text": " Are you prepared?",
+        "start_ms": 9300,
+        "duration_ms": 780,
+        "language": "en-US"
+      },
+      {
+        "log_line": 5447,
+        "utc_time": "2026-10-28T10:35:15.923277554+00:00",
+        "text": " We need your help.",
+        "start_ms": 10380,
+        "duration_ms": 1020,
+        "language": "en-US"
+      },
+      {
+        "log_line": 6009,
+        "utc_time": "2026-10-28T10:35:17.107963548+00:00",
+        "text": " Are you prepared?",
+        "start_ms": 11760,
+        "duration_ms": 840,
+        "language": "en-US"
+      },
+      {
+        "log_line": 6834,
+        "utc_time": "2026-10-28T10:35:18.436726531+00:00",
+        "text": " We need your help.",
+        "start_ms": 12840,
+        "duration_ms": 1080,
+        "language": "en-US"
+      },
+      {
+        "log_line": 7420,
+        "utc_time": "2026-10-28T10:35:20.005748514+00:00",
+        "text": " Are you prepared?",
+        "start_ms": 14400,
+        "duration_ms": 1020,
+        "language": "en-US"
+      },
+      {
+        "log_line": 8117,
+        "utc_time": "2026-10-28T10:35:21.192465481+00:00",
+        "text": " We need your help.",
+        "start_ms": 15480,
+        "duration_ms": 1140,
+        "language": "en-US"
+      },
+      {
+        "log_line": 8794,
+        "utc_time": "2026-10-28T10:35:22.384678640+00:00",
+        "text": " Are you prepared?",
+        "start_ms": 16920,
+        "duration_ms": 960,
+        "language": "en-US"
+      },
+      {
+        "log_line": 9599,
+        "utc_time": "2026-10-28T10:35:23.711307473+00:00",
+        "text": " We need your help.",
+        "start_ms": 18120,
+        "duration_ms": 1080,
+        "language": "en-US"
+      },
+      {
+        "log_line": 10235,
+        "utc_time": "2026-10-28T10:35:25.260237883+00:00",
+        "text": " Are you prepared?",
+        "start_ms": 19680,
+        "duration_ms": 1080,
+        "language": "en-US"
+      },
+      {
+        "log_line": 10927,
+        "utc_time": "2026-10-28T10:35:26.346036467+00:00",
+        "text": " We need your help.",
+        "start_ms": 20760,
+        "duration_ms": 1080,
+        "language": "en-US"
+      },
+      {
+        "log_line": 11722,
+        "utc_time": "2026-10-28T10:35:27.665762925+00:00",
+        "text": " Are you prepared?",
+        "start_ms": 22200,
+        "duration_ms": 960,
+        "language": "en-US"
+      },
+      {
+        "log_line": 12407,
+        "utc_time": "2026-10-28T10:35:28.989347569+00:00",
+        "text": " We need your help.",
+        "start_ms": 23340,
+        "duration_ms": 1080,
+        "language": "en-US"
+      },
+      {
+        "log_line": 13052,
+        "utc_time": "2026-10-28T10:35:30.369205829+00:00",
+        "text": " Are you prepared?",
+        "start_ms": 24780,
+        "duration_ms": 1020,
+        "language": "en-US"
+      },
+      {
+        "log_line": 13746,
+        "utc_time": "2026-10-28T10:35:31.510044852+00:00",
+        "text": " We need your help.",
+        "start_ms": 25800,
+        "duration_ms": 1200,
+        "language": "en-US"
+      },
+      {
+        "log_line": 14602,
+        "utc_time": "2026-10-28T10:35:33.063509202+00:00",
+        "text": " Are you prepared?",
+        "start_ms": 27360,
+        "duration_ms": 1140,
+        "language": "en-US"
+      },
+      {
+        "log_line": 15289,
+        "utc_time": "2026-10-28T10:35:34.139078628+00:00",
+        "text": " We need your help.",
+        "start_ms": 28560,
+        "duration_ms": 1080,
+        "language": "en-US"
+      },
+      {
+        "log_line": 15931,
+        "utc_time": "2026-10-28T10:35:35.594186449+00:00",
+        "text": " Are you prepared?",
+        "start_ms": 29880,
+        "duration_ms": 1140,
+        "language": "en-US"
+      },
+      {
+        "log_line": 16534,
+        "utc_time": "2026-10-28T10:35:36.667903126+00:00",
+        "text": " We need your help.",
+        "start_ms": 31020,
+        "duration_ms": 1080,
+        "language": "en-US"
+      },
+      {
+        "log_line": 17295,
+        "utc_time": "2026-10-28T10:35:38.109133691+00:00",
+        "text": " Are you prepared?",
+        "start_ms": 32460,
+        "duration_ms": 1080,
+        "language": "en-US"
+      },
+      {
+        "log_line": 17898,
+        "utc_time": "2026-10-28T10:35:39.071568370+00:00",
+        "text": " We need your help.",
+        "start_ms": 33540,
+        "duration_ms": 1020,
+        "language": "en-US"
+      },
+      {
+        "log_line": 18551,
+        "utc_time": "2026-10-28T10:35:40.504735258+00:00",
+        "text": " Are you prepared?",
+        "start_ms": 34860,
+        "duration_ms": 1140,
+        "language": "en-US"
+      },
+      {
+        "log_line": 19182,
+        "utc_time": "2026-10-28T10:35:41.704550937+00:00",
+        "text": " We need your help.",
+        "start_ms": 36060,
+        "duration_ms": 1080,
+        "language": "en-US"
+      },
+      {
+        "log_line": 20120,
+        "utc_time": "2026-10-28T10:35:43.150036700+00:00",
+        "text": " Are you prepared?",
+        "start_ms": 37500,
+        "duration_ms": 1020,
+        "language": "en-US"
+      },
+      {
+        "log_line": 20757,
+        "utc_time": "2026-10-28T10:35:44.247824875+00:00",
+        "text": " We need your help.",
+        "start_ms": 38700,
+        "duration_ms": 900,
+        "language": "en-US"
+      }
+    ],
+    "tts_text_requests": [
+      {
+        "log_line": 1748,
+        "utc_time": "2026-10-28T10:35:07.165518375+00:00",
+        "text": "450789。"
+      },
+      {
+        "log_line": 2613,
+        "utc_time": "2026-10-28T10:35:08.855596541+00:00",
+        "text": " 我已准备好为您提供帮助。"
+      },
+      {
+        "log_line": 3454,
+        "utc_time": "2026-10-28T10:35:12.212199821+00:00",
+        "text": " 您准备好了吗？"
+      },
+      {
+        "log_line": 4283,
+        "utc_time": "2026-10-28T10:35:13.172468129+00:00",
+        "text": " 我们需要您的帮助。"
+      },
+      {
+        "log_line": 4865,
+        "utc_time": "2026-10-28T10:35:14.609582218+00:00",
+        "text": " 您准备好了吗？"
+      },
+      {
+        "log_line": 5560,
+        "utc_time": "2026-10-28T10:35:15.944235674+00:00",
+        "text": " 我们需要您的帮助。"
+      },
+      {
+        "log_line": 6122,
+        "utc_time": "2026-10-28T10:35:17.137466160+00:00",
+        "text": " 您准备好了吗？"
+      },
+      {
+        "log_line": 6947,
+        "utc_time": "2026-10-28T10:35:18.458718433+00:00",
+        "text": " 我们需要您的帮助。"
+      },
+      {
+        "log_line": 7533,
+        "utc_time": "2026-10-28T10:35:20.041063578+00:00",
+        "text": " 您准备好了吗？"
+      },
+      {
+        "log_line": 8230,
+        "utc_time": "2026-10-28T10:35:21.221162737+00:00",
+        "text": " 我们需要您的帮助。"
+      },
+      {
+        "log_line": 9097,
+        "utc_time": "2026-10-28T10:35:22.422252988+00:00",
+        "text": " 您准备好了吗？"
+      },
+      {
+        "log_line": 9712,
+        "utc_time": "2026-10-28T10:35:23.740093440+00:00",
+        "text": " 我们需要您的帮助。"
+      },
+      {
+        "log_line": 10348,
+        "utc_time": "2026-10-28T10:35:25.293332528+00:00",
+        "text": " 您准备好了吗？"
+      },
+      {
+        "log_line": 11040,
+        "utc_time": "2026-10-28T10:35:26.372378542+00:00",
+        "text": " 我们需要您的帮助。"
+      },
+      {
+        "log_line": 11835,
+        "utc_time": "2026-10-28T10:35:27.696005331+00:00",
+        "text": " 您准备好了吗？"
+      },
+      {
+        "log_line": 12520,
+        "utc_time": "2026-10-28T10:35:29.014548512+00:00",
+        "text": " 我们需要您的帮助。"
+      },
+      {
+        "log_line": 13167,
+        "utc_time": "2026-10-28T10:35:30.404101067+00:00",
+        "text": " 您准备好了吗？"
+      },
+      {
+        "log_line": 13859,
+        "utc_time": "2026-10-28T10:35:31.535616905+00:00",
+        "text": " 我们需要您的帮助。"
+      },
+      {
+        "log_line": 14715,
+        "utc_time": "2026-10-28T10:35:33.093861838+00:00",
+        "text": " 您准备好了吗？"
+      },
+      {
+        "log_line": 15402,
+        "utc_time": "2026-10-28T10:35:34.162593163+00:00",
+        "text": " 我们需要您的帮助。"
+      },
+      {
+        "log_line": 16044,
+        "utc_time": "2026-10-28T10:35:35.649975859+00:00",
+        "text": " 您准备好了吗？"
+      },
+      {
+        "log_line": 16647,
+        "utc_time": "2026-10-28T10:35:36.694241630+00:00",
+        "text": " 我们需要您的帮助。"
+      },
+      {
+        "log_line": 17408,
+        "utc_time": "2026-10-28T10:35:38.138758019+00:00",
+        "text": " 您准备好了吗？"
+      },
+      {
+        "log_line": 18011,
+        "utc_time": "2026-10-28T10:35:39.101045005+00:00",
+        "text": " 我们需要您的帮助。"
+      },
+      {
+        "log_line": 18664,
+        "utc_time": "2026-10-28T10:35:40.532895101+00:00",
+        "text": " 您准备好了吗？"
+      },
+      {
+        "log_line": 19295,
+        "utc_time": "2026-10-28T10:35:41.730524766+00:00",
+        "text": " 我们需要您的帮助。"
+      },
+      {
+        "log_line": 20233,
+        "utc_time": "2026-10-28T10:35:43.179725553+00:00",
+        "text": " 您准备好了吗？"
+      },
+      {
+        "log_line": 20870,
+        "utc_time": "2026-10-28T10:35:44.276442665+00:00",
+        "text": " 我们需要您的帮助。"
+      }
+    ],
+    "first_tts_pcm_utc": "2026-10-28T10:35:07.594414815+00:00",
+    "cloud_uplink_dump_created_sdk_utc": "10/28/26 10:35:03:845",
+    "envelope_correlations": [
+      {
+        "tts_window_start_seconds": 0,
+        "tts_window_end_seconds": 12,
+        "rx_minus_tx_file_offset_seconds": 4.15,
+        "correlation": 0.34189,
+        "method": "10ms log1p RMS envelope; lag search -1 to +9.99 seconds"
+      },
+      {
+        "tts_window_start_seconds": 12,
+        "tts_window_end_seconds": 25,
+        "rx_minus_tx_file_offset_seconds": 4.17,
+        "correlation": 0.54019,
+        "method": "10ms log1p RMS envelope; lag search -1 to +9.99 seconds"
+      },
+      {
+        "tts_window_start_seconds": 25,
+        "tts_window_end_seconds": 38,
+        "rx_minus_tx_file_offset_seconds": 1.57,
+        "correlation": 0.44824,
+        "method": "10ms log1p RMS envelope; lag search -1 to +9.99 seconds"
+      }
+    ]
+  },
+  {
+    "task": "A44CD54MK49CR33LH62CD34FA67TR44V",
+    "source_directory": "/Users/qiuyanli/Downloads/A44CD54MK49CR33LH62CD34FA67TR44V",
+    "channel": "mosaico_12193dabbcc73f632b7004ca48ac7bb0_speaker",
+    "start_unix_seconds": 1793182004,
+    "end_unix_seconds": 1793182057,
+    "files": [
+      {
+        "filename": "audio_dump_playback_before_mixed_0_2026_10_28_100645_2788131723.wav",
+        "sha256": "7feedd4665c954eaa6bfa815d9ceef3ca62981a065012a9b627dfcb0d6431cf8",
+        "direction": "device_uplink_received_by_cloud",
+        "sample_rate": 48000,
+        "channels": 1,
+        "seconds": 47.54,
+        "samples": 2281920,
+        "rms": 5201.5204,
+        "peak": 32768,
+        "zero_percent": 1.39777,
+        "near_clip_percent_abs_ge_32700": 0.35032,
+        "five_second_windows": [
+          {
+            "start_seconds": 0,
+            "samples": 240000,
+            "rms": 1248.5438,
+            "peak": 29677,
+            "zero_percent": 1.09125,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 5,
+            "samples": 240000,
+            "rms": 5297.9623,
+            "peak": 32768,
+            "zero_percent": 0.04833,
+            "near_clip_percent_abs_ge_32700": 0.54208
+          },
+          {
+            "start_seconds": 10,
+            "samples": 240000,
+            "rms": 4717.1352,
+            "peak": 32768,
+            "zero_percent": 0.03583,
+            "near_clip_percent_abs_ge_32700": 0.23958
+          },
+          {
+            "start_seconds": 15,
+            "samples": 240000,
+            "rms": 6292.4523,
+            "peak": 32768,
+            "zero_percent": 0.02958,
+            "near_clip_percent_abs_ge_32700": 0.54
+          },
+          {
+            "start_seconds": 20,
+            "samples": 240000,
+            "rms": 6268.3915,
+            "peak": 32768,
+            "zero_percent": 0.03333,
+            "near_clip_percent_abs_ge_32700": 0.50708
+          },
+          {
+            "start_seconds": 25,
+            "samples": 240000,
+            "rms": 6796.1378,
+            "peak": 32768,
+            "zero_percent": 0.0375,
+            "near_clip_percent_abs_ge_32700": 0.63458
+          },
+          {
+            "start_seconds": 30,
+            "samples": 240000,
+            "rms": 5846.1023,
+            "peak": 32768,
+            "zero_percent": 0.04583,
+            "near_clip_percent_abs_ge_32700": 0.31
+          },
+          {
+            "start_seconds": 35,
+            "samples": 240000,
+            "rms": 6516.8129,
+            "peak": 32768,
+            "zero_percent": 0.0275,
+            "near_clip_percent_abs_ge_32700": 0.51417
+          },
+          {
+            "start_seconds": 40,
+            "samples": 240000,
+            "rms": 1909.7423,
+            "peak": 32768,
+            "zero_percent": 0.0175,
+            "near_clip_percent_abs_ge_32700": 0.04333
+          },
+          {
+            "start_seconds": 45,
+            "samples": 121920,
+            "rms": 2.5394,
+            "peak": 5,
+            "zero_percent": 23.47113,
+            "near_clip_percent_abs_ge_32700": 0.0
+          }
+        ]
+      },
+      {
+        "filename": "audio_dump_pre_send_proc_0.wav",
+        "sha256": "e52437dda25c6df435d57bd1932a548f0f79342bfe10af88ef9b6c769c5489c5",
+        "direction": "cloud_TTS_to_device",
+        "sample_rate": 48000,
+        "channels": 1,
+        "seconds": 45.92,
+        "samples": 2204160,
+        "rms": 1353.3125,
+        "peak": 16028,
+        "zero_percent": 32.25469,
+        "near_clip_percent_abs_ge_32700": 0.0,
+        "five_second_windows": [
+          {
+            "start_seconds": 0,
+            "samples": 240000,
+            "rms": 1344.0796,
+            "peak": 12619,
+            "zero_percent": 39.69542,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 5,
+            "samples": 240000,
+            "rms": 1322.9756,
+            "peak": 11219,
+            "zero_percent": 31.96875,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 10,
+            "samples": 240000,
+            "rms": 1736.1725,
+            "peak": 14878,
+            "zero_percent": 10.27375,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 15,
+            "samples": 240000,
+            "rms": 1476.4275,
+            "peak": 16028,
+            "zero_percent": 16.70875,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 20,
+            "samples": 240000,
+            "rms": 1441.1135,
+            "peak": 12458,
+            "zero_percent": 14.13417,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 25,
+            "samples": 240000,
+            "rms": 1566.0394,
+            "peak": 11589,
+            "zero_percent": 9.76,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 30,
+            "samples": 240000,
+            "rms": 1455.3845,
+            "peak": 12990,
+            "zero_percent": 13.27417,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 35,
+            "samples": 240000,
+            "rms": 1192.3513,
+            "peak": 12776,
+            "zero_percent": 42.01208,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 40,
+            "samples": 240000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          }
+        ]
+      },
+      {
+        "filename": "soniox_asr_in.pcm",
+        "sha256": "65a4acd3537f43ce36204d8b7f1a116fa70980829ccbf6a6c99c6829e8200af0",
+        "direction": "cloud_ASR_input",
+        "sample_rate": 16000,
+        "channels": 1,
+        "seconds": 47.54,
+        "samples": 760640,
+        "rms": 4717.6584,
+        "peak": 32768,
+        "zero_percent": 1.40185,
+        "near_clip_percent_abs_ge_32700": 0.07625,
+        "five_second_windows": [
+          {
+            "start_seconds": 0,
+            "samples": 80000,
+            "rms": 1239.1335,
+            "peak": 25910,
+            "zero_percent": 1.115,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 5,
+            "samples": 80000,
+            "rms": 4804.5482,
+            "peak": 32768,
+            "zero_percent": 0.05,
+            "near_clip_percent_abs_ge_32700": 0.24125
+          },
+          {
+            "start_seconds": 10,
+            "samples": 80000,
+            "rms": 4295.7764,
+            "peak": 32768,
+            "zero_percent": 0.03875,
+            "near_clip_percent_abs_ge_32700": 0.04625
+          },
+          {
+            "start_seconds": 15,
+            "samples": 80000,
+            "rms": 5663.6117,
+            "peak": 32768,
+            "zero_percent": 0.04,
+            "near_clip_percent_abs_ge_32700": 0.1025
+          },
+          {
+            "start_seconds": 20,
+            "samples": 80000,
+            "rms": 5736.1416,
+            "peak": 32768,
+            "zero_percent": 0.02875,
+            "near_clip_percent_abs_ge_32700": 0.09
+          },
+          {
+            "start_seconds": 25,
+            "samples": 80000,
+            "rms": 6127.4352,
+            "peak": 32768,
+            "zero_percent": 0.0475,
+            "near_clip_percent_abs_ge_32700": 0.0925
+          },
+          {
+            "start_seconds": 30,
+            "samples": 80000,
+            "rms": 5323.5932,
+            "peak": 32768,
+            "zero_percent": 0.0425,
+            "near_clip_percent_abs_ge_32700": 0.0325
+          },
+          {
+            "start_seconds": 35,
+            "samples": 80000,
+            "rms": 5895.3684,
+            "peak": 32768,
+            "zero_percent": 0.03,
+            "near_clip_percent_abs_ge_32700": 0.12
+          },
+          {
+            "start_seconds": 40,
+            "samples": 80000,
+            "rms": 1708.4435,
+            "peak": 30907,
+            "zero_percent": 0.0225,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 45,
+            "samples": 40640,
+            "rms": 2.5394,
+            "peak": 4,
+            "zero_percent": 23.45226,
+            "near_clip_percent_abs_ge_32700": 0.0
+          }
+        ]
+      }
+    ],
+    "asr_finals": [
+      {
+        "log_line": 1329,
+        "utc_time": "2026-10-28T10:06:51.134399473+00:00",
+        "text": "两位同学吗",
+        "start_ms": 1560,
+        "duration_ms": 960,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 1408,
+        "utc_time": "2026-10-28T10:06:51.140061856+00:00",
+        "text": "？",
+        "start_ms": 4500,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 2050,
+        "utc_time": "2026-10-28T10:06:53.802043570+00:00",
+        "text": " Are you two classmates?",
+        "start_ms": 6360,
+        "duration_ms": 840,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 3037,
+        "utc_time": "2026-10-28T10:06:56.916166951+00:00",
+        "text": " Are you two classmates?",
+        "start_ms": 9120,
+        "duration_ms": 1200,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 3524,
+        "utc_time": "2026-10-28T10:06:58.954968982+00:00",
+        "text": " Yes, yes, yes.",
+        "start_ms": 11880,
+        "duration_ms": 360,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 4234,
+        "utc_time": "2026-10-28T10:06:59.664966470+00:00",
+        "text": " Are you two classmates?",
+        "start_ms": 12420,
+        "duration_ms": 660,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 4574,
+        "utc_time": "2026-10-28T10:07:00.627150787+00:00",
+        "text": " Yes.",
+        "start_ms": 13980,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 4778,
+        "utc_time": "2026-10-28T10:07:01.586479117+00:00",
+        "text": " Yes.",
+        "start_ms": 14820,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 5444,
+        "utc_time": "2026-10-28T10:07:04.340799627+00:00",
+        "text": " Are you two classmates?",
+        "start_ms": 16560,
+        "duration_ms": 1200,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 5811,
+        "utc_time": "2026-10-28T10:07:04.712902848+00:00",
+        "text": " Yes.",
+        "start_ms": 17940,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 6128,
+        "utc_time": "2026-10-28T10:07:05.059200442+00:00",
+        "text": " Yes.",
+        "start_ms": 18300,
+        "duration_ms": 180,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 6401,
+        "utc_time": "2026-10-28T10:07:05.789808751+00:00",
+        "text": " Yes.",
+        "start_ms": 19020,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 7037,
+        "utc_time": "2026-10-28T10:07:07.464728282+00:00",
+        "text": " Are you two classmates?",
+        "start_ms": 19860,
+        "duration_ms": 1020,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 7295,
+        "utc_time": "2026-10-28T10:07:07.938188820+00:00",
+        "text": " Yes.",
+        "start_ms": 21300,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 7544,
+        "utc_time": "2026-10-28T10:07:08.665830752+00:00",
+        "text": " Yes.",
+        "start_ms": 22020,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 7834,
+        "utc_time": "2026-10-28T10:07:09.510888106+00:00",
+        "text": " Yes.",
+        "start_ms": 22800,
+        "duration_ms": 120,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 8469,
+        "utc_time": "2026-10-28T10:07:11.188061285+00:00",
+        "text": " Are you two classmates?",
+        "start_ms": 23580,
+        "duration_ms": 1020,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 8773,
+        "utc_time": "2026-10-28T10:07:11.787658879+00:00",
+        "text": " Yes.",
+        "start_ms": 25080,
+        "duration_ms": 120,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 8977,
+        "utc_time": "2026-10-28T10:07:12.504364180+00:00",
+        "text": " Yes.",
+        "start_ms": 25860,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 9184,
+        "utc_time": "2026-10-28T10:07:13.228055866+00:00",
+        "text": " Yes.",
+        "start_ms": 26580,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 10040,
+        "utc_time": "2026-10-28T10:07:14.915235523+00:00",
+        "text": " Are you two classmates?",
+        "start_ms": 27300,
+        "duration_ms": 1020,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 10355,
+        "utc_time": "2026-10-28T10:07:15.509055213+00:00",
+        "text": " Yes.",
+        "start_ms": 28860,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 10557,
+        "utc_time": "2026-10-28T10:07:16.230411221+00:00",
+        "text": " Yes.",
+        "start_ms": 29580,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 10761,
+        "utc_time": "2026-10-28T10:07:17.132818554+00:00",
+        "text": " Yes.",
+        "start_ms": 30300,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 11387,
+        "utc_time": "2026-10-28T10:07:18.868053476+00:00",
+        "text": " Are you two classmates?",
+        "start_ms": 31140,
+        "duration_ms": 1140,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 11700,
+        "utc_time": "2026-10-28T10:07:19.368807931+00:00",
+        "text": " Yes.",
+        "start_ms": 32700,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 11982,
+        "utc_time": "2026-10-28T10:07:20.061803195+00:00",
+        "text": " Yes.",
+        "start_ms": 33420,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 12195,
+        "utc_time": "2026-10-28T10:07:20.781507639+00:00",
+        "text": " Yes.",
+        "start_ms": 34080,
+        "duration_ms": 120,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 12850,
+        "utc_time": "2026-10-28T10:07:22.838042811+00:00",
+        "text": " Are you two classmates?",
+        "start_ms": 34860,
+        "duration_ms": 1380,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 13158,
+        "utc_time": "2026-10-28T10:07:23.423547523+00:00",
+        "text": " Yes.",
+        "start_ms": 36780,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 13394,
+        "utc_time": "2026-10-28T10:07:24.148990527+00:00",
+        "text": " Yes.",
+        "start_ms": 37500,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 13810,
+        "utc_time": "2026-10-28T10:07:24.868871588+00:00",
+        "text": " Yes.",
+        "start_ms": 38220,
+        "duration_ms": 60,
+        "language": "zh-CN"
+      },
+      {
+        "log_line": 14376,
+        "utc_time": "2026-10-28T10:07:26.674778067+00:00",
+        "text": " Are you two classmates?",
+        "start_ms": 38940,
+        "duration_ms": 1140,
+        "language": "zh-CN"
+      }
+    ],
+    "tts_text_requests": [
+      {
+        "log_line": 1459,
+        "utc_time": "2026-10-28T10:06:51.163783168+00:00",
+        "text": "Are you two classmates?"
+      },
+      {
+        "log_line": 2197,
+        "utc_time": "2026-10-28T10:06:54.038984223+00:00",
+        "text": " Are you two classmates?"
+      },
+      {
+        "log_line": 3157,
+        "utc_time": "2026-10-28T10:06:57.150537078+00:00",
+        "text": " Are you two classmates?"
+      },
+      {
+        "log_line": 3632,
+        "utc_time": "2026-10-28T10:06:58.984881449+00:00",
+        "text": " Yes, yes, yes."
+      },
+      {
+        "log_line": 4353,
+        "utc_time": "2026-10-28T10:06:59.704030748+00:00",
+        "text": " Are you two classmates?"
+      },
+      {
+        "log_line": 4657,
+        "utc_time": "2026-10-28T10:07:00.648177119+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 4861,
+        "utc_time": "2026-10-28T10:07:01.607347534+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 5565,
+        "utc_time": "2026-10-28T10:07:04.375382591+00:00",
+        "text": " Are you two classmates?"
+      },
+      {
+        "log_line": 5894,
+        "utc_time": "2026-10-28T10:07:04.732247767+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 6211,
+        "utc_time": "2026-10-28T10:07:05.078661467+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 6484,
+        "utc_time": "2026-10-28T10:07:05.809454236+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 7157,
+        "utc_time": "2026-10-28T10:07:07.488350262+00:00",
+        "text": " Are you two classmates?"
+      },
+      {
+        "log_line": 7418,
+        "utc_time": "2026-10-28T10:07:07.956099285+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 7627,
+        "utc_time": "2026-10-28T10:07:08.681524285+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 7917,
+        "utc_time": "2026-10-28T10:07:09.526818982+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 8588,
+        "utc_time": "2026-10-28T10:07:11.215310528+00:00",
+        "text": " Are you two classmates?"
+      },
+      {
+        "log_line": 8856,
+        "utc_time": "2026-10-28T10:07:11.801636737+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 9060,
+        "utc_time": "2026-10-28T10:07:12.516319253+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 9267,
+        "utc_time": "2026-10-28T10:07:13.245249133+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 10159,
+        "utc_time": "2026-10-28T10:07:14.944501156+00:00",
+        "text": " Are you two classmates?"
+      },
+      {
+        "log_line": 10438,
+        "utc_time": "2026-10-28T10:07:15.528085957+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 10640,
+        "utc_time": "2026-10-28T10:07:16.242470028+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 10844,
+        "utc_time": "2026-10-28T10:07:17.150955127+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 11506,
+        "utc_time": "2026-10-28T10:07:18.895385473+00:00",
+        "text": " Are you two classmates?"
+      },
+      {
+        "log_line": 11803,
+        "utc_time": "2026-10-28T10:07:19.376482381+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 12065,
+        "utc_time": "2026-10-28T10:07:20.078885838+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 12278,
+        "utc_time": "2026-10-28T10:07:20.801079921+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 12971,
+        "utc_time": "2026-10-28T10:07:22.864033410+00:00",
+        "text": " Are you two classmates?"
+      },
+      {
+        "log_line": 13241,
+        "utc_time": "2026-10-28T10:07:23.439156950+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 13477,
+        "utc_time": "2026-10-28T10:07:24.167039665+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 13893,
+        "utc_time": "2026-10-28T10:07:24.884985088+00:00",
+        "text": " Yes."
+      },
+      {
+        "log_line": 14495,
+        "utc_time": "2026-10-28T10:07:26.701293486+00:00",
+        "text": " Are you two classmates?"
+      }
+    ],
+    "first_tts_pcm_utc": "2026-10-28T10:06:51.593433844+00:00",
+    "cloud_uplink_dump_created_sdk_utc": "10/28/26 10:06:45:914",
+    "envelope_correlations": [
+      {
+        "tts_window_start_seconds": 0,
+        "tts_window_end_seconds": 12,
+        "rx_minus_tx_file_offset_seconds": 6.05,
+        "correlation": 0.74527,
+        "method": "10ms log1p RMS envelope; lag search -1 to +9.99 seconds"
+      },
+      {
+        "tts_window_start_seconds": 12,
+        "tts_window_end_seconds": 25,
+        "rx_minus_tx_file_offset_seconds": 6.06,
+        "correlation": 0.7784,
+        "method": "10ms log1p RMS envelope; lag search -1 to +9.99 seconds"
+      },
+      {
+        "tts_window_start_seconds": 25,
+        "tts_window_end_seconds": 38,
+        "rx_minus_tx_file_offset_seconds": 2.2,
+        "correlation": 0.35798,
+        "method": "10ms log1p RMS envelope; lag search -1 to +9.99 seconds"
+      }
+    ]
+  },
+  {
+    "task": "A44CA39FE88RH47AF27RK84NJ56NA26C",
+    "source_directory": "/Users/qiuyanli/Downloads/A44CA39FE88RH47AF27RK84NJ56NA26C",
+    "channel": "mosaico_12193dabbcc73f632b7004ca48ac7bb0_mic",
+    "start_unix_seconds": 1793182006,
+    "end_unix_seconds": 1793182058,
+    "files": [
+      {
+        "filename": "audio_dump_playback_before_mixed_0_2026_10_28_100647_4199650628.wav",
+        "sha256": "fe9c836a3fdb1d9c55d4b8380b782c268e81b3efb428d14ed0d590e8dd9fbdc0",
+        "direction": "device_uplink_received_by_cloud",
+        "sample_rate": 48000,
+        "channels": 1,
+        "seconds": 46.47,
+        "samples": 2230560,
+        "rms": 0.0,
+        "peak": 0,
+        "zero_percent": 100.0,
+        "near_clip_percent_abs_ge_32700": 0.0,
+        "five_second_windows": [
+          {
+            "start_seconds": 0,
+            "samples": 240000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 5,
+            "samples": 240000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 10,
+            "samples": 240000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 15,
+            "samples": 240000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 20,
+            "samples": 240000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 25,
+            "samples": 240000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 30,
+            "samples": 240000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 35,
+            "samples": 240000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 40,
+            "samples": 240000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 45,
+            "samples": 70560,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          }
+        ]
+      },
+      {
+        "filename": "soniox_asr_in.pcm",
+        "sha256": "46861ccbf785739e21cb55812b090795d0a9585d2e600832eea431a01d73b928",
+        "direction": "cloud_ASR_input",
+        "sample_rate": 16000,
+        "channels": 1,
+        "seconds": 46.47,
+        "samples": 743520,
+        "rms": 0.0,
+        "peak": 0,
+        "zero_percent": 100.0,
+        "near_clip_percent_abs_ge_32700": 0.0,
+        "five_second_windows": [
+          {
+            "start_seconds": 0,
+            "samples": 80000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 5,
+            "samples": 80000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 10,
+            "samples": 80000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 15,
+            "samples": 80000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 20,
+            "samples": 80000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 25,
+            "samples": 80000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 30,
+            "samples": 80000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 35,
+            "samples": 80000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 40,
+            "samples": 80000,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          },
+          {
+            "start_seconds": 45,
+            "samples": 23520,
+            "rms": 0.0,
+            "peak": 0,
+            "zero_percent": 100.0,
+            "near_clip_percent_abs_ge_32700": 0.0
+          }
+        ]
+      }
+    ],
+    "asr_finals": [],
+    "tts_text_requests": [],
+    "cloud_uplink_dump_created_sdk_utc": "10/28/26 10:06:47:700"
+  }
+]

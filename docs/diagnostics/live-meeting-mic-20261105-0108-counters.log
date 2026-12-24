@@ -1,0 +1,548 @@
+# Revision 0108 user retest; latest boot only.
+# Cloud/session logs omitted.
+--- USB_CONSOLE: boot=f9b91e76 reset=POWERON(1) uptime=41409ms version=v8 rev=0108 profile=mic-paced-v6 elf=afeeaf83 ---
+I (11211) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=0 age_ms=0 level=0 queued=0
+I (11211) USB_DIAG: window_ms=4999 OUT packets=33628 bytes=807072 delta=807072 zero=0 err=0 last=24 submit_fail=0 FB packets=4232 err=16 submit_fail=0 value=00060000 len=4 APP bytes=795408 delta=795408 nonzero=166228
+I (11228) USB_MIC: profile=mic-paced-v6 active=1 queued=0 written=0 dropped=0 waits=0 starves=0 missing=0 IN packets=4233 bytes=404766 delta=404766 zero=17 err=17 submit_fail=0
+I (11243) USB_MIC_PCM: frames=0 pts_same=0 pts_back=0 repeat_hint=0 callback_late=0 callback_max_us=0 IN_gap_over_2ms=0 IN_gap_max_us=1127
+I (13194) BOARD_AUDIO: Mic=480720 AEC=479232 routed=0/0 raw_peak=32768 clean_peak=32768 route=-1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=312 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (16216) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=0 age_ms=0 level=0 queued=0
+I (16216) USB_DIAG: window_ms=5005 OUT packets=73668 bytes=1768032 delta=960960 zero=0 err=0 last=24 submit_fail=0 FB packets=9237 err=16 submit_fail=0 value=00060000 len=4 APP bytes=1756392 delta=960984 nonzero=370634
+I (16233) USB_MIC: profile=mic-paced-v6 active=1 queued=0 written=0 dropped=0 waits=0 starves=0 missing=0 IN packets=9238 bytes=885248 delta=480482 zero=17 err=17 submit_fail=0
+I (16249) USB_MIC_PCM: frames=0 pts_same=0 pts_back=0 repeat_hint=0 callback_late=0 callback_max_us=0 IN_gap_over_2ms=0 IN_gap_max_us=1127
+I (21221) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=0 age_ms=0 level=0 queued=0
+I (21221) USB_DIAG: window_ms=5004 OUT packets=113709 bytes=2729016 delta=960984 zero=0 err=0 last=24 submit_fail=0 FB packets=14242 err=16 submit_fail=0 value=00060000 len=4 APP bytes=2698968 delta=942576 nonzero=570933
+I (21238) USB_MIC: profile=mic-paced-v6 active=1 queued=0 written=0 dropped=0 waits=0 starves=0 missing=0 IN packets=14243 bytes=1365726 delta=480478 zero=17 err=17 submit_fail=0
+I (21254) USB_MIC_PCM: frames=0 pts_same=0 pts_back=0 repeat_hint=0 callback_late=0 callback_max_us=0 IN_gap_over_2ms=0 IN_gap_max_us=1127
+I (23194) BOARD_AUDIO: Mic=960960 AEC=960000 routed=0/0 raw_peak=6730 clean_peak=6730 route=-1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=625 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (26224) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=0 age_ms=0 level=0 queued=0
+I (26224) USB_DIAG: window_ms=5003 OUT packets=153733 bytes=3689592 delta=960576 zero=0 err=0 last=24 submit_fail=0 FB packets=19245 err=16 submit_fail=0 value=00060000 len=4 APP bytes=3658872 delta=959904 nonzero=771992
+I (26241) USB_MIC: profile=mic-paced-v6 active=1 queued=0 written=0 dropped=0 waits=0 starves=0 missing=0 IN packets=19246 bytes=1846016 delta=480290 zero=17 err=17 submit_fail=0
+I (26257) USB_MIC_PCM: frames=0 pts_same=0 pts_back=0 repeat_hint=0 callback_late=0 callback_max_us=0 IN_gap_over_2ms=0 IN_gap_max_us=1127
+I (31233) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=0 age_ms=0 level=0 queued=0
+I (31233) USB_DIAG: window_ms=5009 OUT packets=193807 bytes=4651368 delta=961776 zero=0 err=0 last=24 submit_fail=0 FB packets=24254 err=16 submit_fail=0 value=00060000 len=4 APP bytes=4597800 delta=938928 nonzero=970943
+I (31250) USB_MIC: profile=mic-paced-v6 active=1 queued=0 written=0 dropped=0 waits=0 starves=0 missing=0 IN packets=24255 bytes=2326878 delta=480862 zero=17 err=17 submit_fail=0
+I (31266) USB_MIC_PCM: frames=0 pts_same=0 pts_back=0 repeat_hint=0 callback_late=0 callback_max_us=0 IN_gap_over_2ms=0 IN_gap_max_us=1127
+I (33194) BOARD_AUDIO: Mic=1440720 AEC=1439232 routed=0/0 raw_peak=32768 clean_peak=32768 route=-1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=937 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (36240) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=684
+I (36240) USB_DIAG: window_ms=5006 OUT packets=233863 bytes=5612712 delta=961344 zero=0 err=0 last=24 submit_fail=0 FB packets=29261 err=16 submit_fail=0 value=00060000 len=4 APP bytes=5492952 delta=895152 nonzero=1158950
+I (36258) USB_MIC: profile=mic-paced-v6 active=1 queued=2400 written=8640 dropped=0 waits=0 starves=0 missing=0 IN packets=29262 bytes=2805822 delta=478944 zero=35 err=33 submit_fail=0
+I (36274) USB_MIC_PCM: frames=9 pts_same=0 pts_back=0 repeat_hint=0 callback_late=3 callback_max_us=15279 IN_gap_over_2ms=0 IN_gap_max_us=1208
+I (41242) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=774
+I (41242) USB_DIAG: window_ms=5001 OUT packets=273879 bytes=6573096 delta=960384 zero=0 err=0 last=24 submit_fail=0 FB packets=34263 err=16 submit_fail=0 value=00060000 len=4 APP bytes=6266640 delta=773688 nonzero=1309460
+I (41260) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=246240 dropped=0 waits=3173 starves=2 missing=960 IN packets=34264 bytes=3286018 delta=480196 zero=35 err=33 submit_fail=0
+I (41276) USB_MIC_PCM: frames=257 pts_same=0 pts_back=0 repeat_hint=0 callback_late=23 callback_max_us=19018 IN_gap_over_2ms=0 IN_gap_max_us=1208
+I (43194) BOARD_AUDIO: Mic=1920960 AEC=1920000 routed=0/473812 raw_peak=32768 clean_peak=32768 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=1250 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (46251) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=270
+I (46251) USB_DIAG: window_ms=5009 OUT packets=313951 bytes=7534824 delta=961728 zero=0 err=0 last=24 submit_fail=0 FB packets=39272 err=16 submit_fail=0 value=00060000 len=4 APP bytes=7061160 delta=794520 nonzero=1459358
+I (46269) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=486720 dropped=0 waits=6769 starves=2 missing=960 IN packets=39273 bytes=3766878 delta=480860 zero=35 err=33 submit_fail=0
+I (46286) USB_MIC_PCM: frames=508 pts_same=0 pts_back=0 repeat_hint=0 callback_late=46 callback_max_us=19018 IN_gap_over_2ms=0 IN_gap_max_us=1208
+I (51252) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=114
+I (51252) USB_DIAG: window_ms=5001 OUT packets=353961 bytes=8495064 delta=960240 zero=0 err=0 last=24 submit_fail=0 FB packets=44274 err=16 submit_fail=0 value=00060000 len=4 APP bytes=7825656 delta=764496 nonzero=1610497
+I (51270) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=726720 dropped=0 waits=10896 starves=2 missing=960 IN packets=44275 bytes=4247074 delta=480196 zero=35 err=33 submit_fail=0
+I (51287) USB_MIC_PCM: frames=757 pts_same=0 pts_back=0 repeat_hint=0 callback_late=64 callback_max_us=19018 IN_gap_over_2ms=0 IN_gap_max_us=1208
+I (53194) BOARD_AUDIO: Mic=2400960 AEC=2399232 routed=0/953044 raw_peak=12401 clean_peak=12401 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=1562 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (56253) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=330
+I (56253) USB_DIAG: window_ms=5000 OUT packets=393969 bytes=9455256 delta=960192 zero=0 err=0 last=24 submit_fail=0 FB packets=49275 err=16 submit_fail=0 value=00060000 len=4 APP bytes=8613336 delta=787680 nonzero=1742994
+I (56271) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=966720 dropped=0 waits=15002 starves=2 missing=960 IN packets=49276 bytes=4726394 delta=479320 zero=43 err=40 submit_fail=0
+I (56288) USB_MIC_PCM: frames=1007 pts_same=0 pts_back=0 repeat_hint=0 callback_late=83 callback_max_us=22926 IN_gap_over_2ms=0 IN_gap_max_us=1210
+I (61261) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=768
+I (61261) USB_DIAG: window_ms=5008 OUT packets=434034 bytes=10416816 delta=961560 zero=0 err=0 last=24 submit_fail=0 FB packets=54283 err=16 submit_fail=0 value=00060000 len=4 APP bytes=9376680 delta=763344 nonzero=1859141
+I (61279) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=1206720 dropped=0 waits=18931 starves=2 missing=960 IN packets=54284 bytes=5207170 delta=480776 zero=43 err=40 submit_fail=0
+I (61296) USB_MIC_PCM: frames=1258 pts_same=0 pts_back=0 repeat_hint=0 callback_late=84 callback_max_us=22926 IN_gap_over_2ms=0 IN_gap_max_us=1210
+I (63199) BOARD_AUDIO: Mic=2880960 AEC=2880000 routed=0/1433812 raw_peak=14665 clean_peak=14665 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=1875 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (66268) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=132
+I (66268) USB_DIAG: window_ms=5006 OUT packets=474089 bytes=11378136 delta=961320 zero=0 err=0 last=24 submit_fail=0 FB packets=59290 err=23 submit_fail=0 value=00060000 len=4 APP bytes=10162464 delta=785784 nonzero=1991379
+I (66333) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=1439520 dropped=0 waits=22073 starves=3 missing=1440 IN packets=59290 bytes=5686588 delta=479418 zero=55 err=52 submit_fail=0
+I (66353) USB_MIC_PCM: frames=1500 pts_same=0 pts_back=0 repeat_hint=0 callback_late=86 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (71272) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=144
+I (71272) USB_DIAG: window_ms=5004 OUT packets=514122 bytes=12338928 delta=960792 zero=0 err=0 last=24 submit_fail=0 FB packets=64294 err=30 submit_fail=0 value=00060000 len=4 APP bytes=10949016 delta=786552 nonzero=2020938
+I (71290) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=1680000 dropped=0 waits=26137 starves=3 missing=1440 IN packets=64294 bytes=6166310 delta=479722 zero=62 err=59 submit_fail=0
+I (71307) USB_MIC_PCM: frames=1750 pts_same=0 pts_back=0 repeat_hint=0 callback_late=87 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (73205) BOARD_AUDIO: Mic=3361200 AEC=3359232 routed=0/1913044 raw_peak=11557 clean_peak=11557 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=2187 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (76282) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=810
+I (76282) USB_DIAG: window_ms=5009 OUT packets=554203 bytes=13300872 delta=961944 zero=0 err=0 last=24 submit_fail=0 FB packets=69304 err=30 submit_fail=0 value=00060000 len=4 APP bytes=11764128 delta=815112 nonzero=2026682
+I (76300) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=1920480 dropped=0 waits=30167 starves=3 missing=1440 IN packets=69304 bytes=6647262 delta=480952 zero=62 err=59 submit_fail=0
+I (76317) USB_MIC_PCM: frames=2001 pts_same=0 pts_back=0 repeat_hint=0 callback_late=89 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (81292) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=282
+I (81292) USB_DIAG: window_ms=5010 OUT packets=594284 bytes=14262816 delta=961944 zero=0 err=0 last=24 submit_fail=0 FB packets=74314 err=30 submit_fail=0 value=00060000 len=4 APP bytes=12556080 delta=791952 nonzero=2032106
+I (81310) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=2160960 dropped=0 waits=34317 starves=3 missing=1440 IN packets=74314 bytes=7128228 delta=480966 zero=62 err=59 submit_fail=0
+I (81329) USB_MIC_PCM: frames=2251 pts_same=0 pts_back=0 repeat_hint=0 callback_late=90 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (83209) BOARD_AUDIO: Mic=3841440 AEC=3840000 routed=0/2393812 raw_peak=13169 clean_peak=13169 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=2500 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (86301) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=522
+I (86301) USB_DIAG: window_ms=5008 OUT packets=634356 bytes=15224544 delta=961728 zero=0 err=0 last=24 submit_fail=0 FB packets=79323 err=30 submit_fail=0 value=00060000 len=4 APP bytes=13361784 delta=805704 nonzero=2037038
+I (86319) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=2401440 dropped=0 waits=38464 starves=3 missing=1440 IN packets=79323 bytes=7609086 delta=480858 zero=62 err=59 submit_fail=0
+I (86336) USB_MIC_PCM: frames=2502 pts_same=0 pts_back=0 repeat_hint=0 callback_late=90 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (91302) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=768
+I (91302) USB_DIAG: window_ms=5001 OUT packets=674365 bytes=16184760 delta=960216 zero=0 err=0 last=24 submit_fail=0 FB packets=84324 err=30 submit_fail=0 value=00060000 len=4 APP bytes=14153616 delta=791832 nonzero=2042079
+I (91320) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=2641440 dropped=0 waits=42603 starves=3 missing=1440 IN packets=84324 bytes=8089188 delta=480102 zero=62 err=59 submit_fail=0
+I (91337) USB_MIC_PCM: frames=2752 pts_same=0 pts_back=0 repeat_hint=0 callback_late=90 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (93209) BOARD_AUDIO: Mic=4321680 AEC=4320768 routed=0/2874580 raw_peak=14219 clean_peak=14219 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=2813 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (96311) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=72
+I (96311) USB_DIAG: window_ms=5008 OUT packets=714437 bytes=17146488 delta=961728 zero=0 err=0 last=24 submit_fail=0 FB packets=89333 err=30 submit_fail=0 value=00060000 len=4 APP bytes=14976312 delta=822696 nonzero=2048122
+I (96329) USB_MIC: profile=mic-paced-v6 active=1 queued=9360 written=2881680 dropped=0 waits=46775 starves=3 missing=1440 IN packets=89333 bytes=8570046 delta=480858 zero=62 err=59 submit_fail=0
+I (96350) USB_MIC_PCM: frames=3002 pts_same=0 pts_back=0 repeat_hint=0 callback_late=90 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (101312) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=150
+I (101312) USB_DIAG: window_ms=5001 OUT packets=754446 bytes=18106704 delta=960216 zero=0 err=0 last=24 submit_fail=0 FB packets=94334 err=31 submit_fail=0 value=00060000 len=4 APP bytes=15759864 delta=783552 nonzero=2054025
+I (101330) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=3121920 dropped=0 waits=50918 starves=3 missing=1440 IN packets=94334 bytes=9050052 delta=480006 zero=63 err=60 submit_fail=0
+I (101347) USB_MIC_PCM: frames=3252 pts_same=0 pts_back=0 repeat_hint=0 callback_late=90 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (103209) BOARD_AUDIO: Mic=4801440 AEC=4800000 routed=0/3353812 raw_peak=14563 clean_peak=14563 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=3125 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (106313) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=342
+I (106313) USB_DIAG: window_ms=5000 OUT packets=794454 bytes=19066896 delta=960192 zero=0 err=0 last=24 submit_fail=0 FB packets=99335 err=31 submit_fail=0 value=00060000 len=4 APP bytes=16571664 delta=811800 nonzero=2060646
+I (106331) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=3361920 dropped=0 waits=55069 starves=3 missing=1440 IN packets=99335 bytes=9530142 delta=480090 zero=63 err=60 submit_fail=0
+I (106348) USB_MIC_PCM: frames=3502 pts_same=0 pts_back=0 repeat_hint=0 callback_late=90 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (111321) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=474
+I (111321) USB_DIAG: window_ms=5008 OUT packets=834519 bytes=20028456 delta=961560 zero=0 err=0 last=24 submit_fail=0 FB packets=104343 err=32 submit_fail=0 value=00060000 len=4 APP bytes=17362392 delta=790728 nonzero=2065988
+I (111339) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=3602400 dropped=0 waits=59222 starves=3 missing=1440 IN packets=104343 bytes=10010820 delta=480678 zero=64 err=61 submit_fail=0
+I (111356) USB_MIC_PCM: frames=3753 pts_same=0 pts_back=0 repeat_hint=0 callback_late=90 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (113214) BOARD_AUDIO: Mic=5281680 AEC=5280768 routed=0/3834580 raw_peak=16533 clean_peak=16533 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=3438 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (116322) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=636
+I (116322) USB_DIAG: window_ms=5000 OUT packets=874527 bytes=20988648 delta=960192 zero=0 err=0 last=24 submit_fail=0 FB packets=109344 err=32 submit_fail=0 value=00060000 len=4 APP bytes=18185136 delta=822744 nonzero=2072296
+I (116340) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=3842400 dropped=0 waits=63387 starves=3 missing=1440 IN packets=109344 bytes=10490910 delta=480090 zero=64 err=61 submit_fail=0
+I (116357) USB_MIC_PCM: frames=4003 pts_same=0 pts_back=0 repeat_hint=0 callback_late=90 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (121331) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=258
+I (121331) USB_DIAG: window_ms=5009 OUT packets=914600 bytes=21950400 delta=961752 zero=0 err=0 last=24 submit_fail=0 FB packets=114354 err=32 submit_fail=0 value=00060000 len=4 APP bytes=18976368 delta=791232 nonzero=2078605
+I (121349) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=4082880 dropped=0 waits=67519 starves=3 missing=1440 IN packets=114354 bytes=10971876 delta=480966 zero=64 err=61 submit_fail=0
+I (121370) USB_MIC_PCM: frames=4253 pts_same=0 pts_back=0 repeat_hint=0 callback_late=90 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (123214) BOARD_AUDIO: Mic=5761680 AEC=5760000 routed=0/4313812 raw_peak=14125 clean_peak=14125 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=3750 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (126331) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=132
+I (126331) USB_DIAG: window_ms=5000 OUT packets=954603 bytes=22910472 delta=960072 zero=0 err=0 last=24 submit_fail=0 FB packets=119354 err=32 submit_fail=0 value=00060000 len=4 APP bytes=19783368 delta=807000 nonzero=2084553
+I (126350) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=4322880 dropped=0 waits=71689 starves=3 missing=1440 IN packets=119354 bytes=11451870 delta=479994 zero=64 err=61 submit_fail=0
+I (126367) USB_MIC_PCM: frames=4503 pts_same=0 pts_back=0 repeat_hint=0 callback_late=90 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (131332) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=324
+I (131332) USB_DIAG: window_ms=5000 OUT packets=994609 bytes=23870616 delta=960144 zero=0 err=0 last=24 submit_fail=0 FB packets=124355 err=32 submit_fail=0 value=00060000 len=4 APP bytes=20573496 delta=790128 nonzero=2090075
+I (131350) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=4562880 dropped=0 waits=75834 starves=3 missing=1440 IN packets=124355 bytes=11931974 delta=480104 zero=64 err=61 submit_fail=0
+I (131367) USB_MIC_PCM: frames=4753 pts_same=0 pts_back=0 repeat_hint=0 callback_late=90 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (133214) BOARD_AUDIO: Mic=6241920 AEC=6240768 routed=0/4794580 raw_peak=17859 clean_peak=17859 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=4063 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (136333) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=324
+I (136333) USB_DIAG: window_ms=5001 OUT packets=1034621 bytes=24830904 delta=960288 zero=0 err=0 last=24 submit_fail=0 FB packets=129356 err=32 submit_fail=0 value=00060000 len=4 APP bytes=21368736 delta=795240 nonzero=2096341
+I (136352) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=4802880 dropped=0 waits=79999 starves=3 missing=1440 IN packets=129356 bytes=12412060 delta=480086 zero=64 err=61 submit_fail=0
+I (136371) USB_MIC_PCM: frames=5004 pts_same=0 pts_back=0 repeat_hint=0 callback_late=90 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (141343) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=648
+I (141343) USB_DIAG: window_ms=5009 OUT packets=1074698 bytes=25792752 delta=961848 zero=0 err=0 last=24 submit_fail=0 FB packets=134366 err=33 submit_fail=0 value=00060000 len=4 APP bytes=22160088 delta=791352 nonzero=2102850
+I (141361) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=5043360 dropped=0 waits=84150 starves=3 missing=1440 IN packets=134366 bytes=12892934 delta=480874 zero=65 err=62 submit_fail=0
+I (141379) USB_MIC_PCM: frames=5254 pts_same=0 pts_back=0 repeat_hint=0 callback_late=90 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (143214) BOARD_AUDIO: Mic=6721680 AEC=6720000 routed=0/5273812 raw_peak=14893 clean_peak=14893 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=4375 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (146353) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=336
+I (146353) USB_DIAG: window_ms=5009 OUT packets=1114778 bytes=26754672 delta=961920 zero=0 err=0 last=24 submit_fail=0 FB packets=139376 err=44 submit_fail=0 value=00060000 len=4 APP bytes=22944744 delta=784656 nonzero=2112831
+I (146371) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=5283840 dropped=0 waits=88315 starves=3 missing=1440 IN packets=139376 bytes=13372830 delta=479896 zero=76 err=73 submit_fail=0
+I (146389) USB_MIC_PCM: frames=5505 pts_same=0 pts_back=0 repeat_hint=0 callback_late=90 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (151360) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=672
+I (151360) USB_DIAG: window_ms=5007 OUT packets=1154835 bytes=27716040 delta=961368 zero=0 err=0 last=24 submit_fail=0 FB packets=144383 err=44 submit_fail=0 value=00060000 len=4 APP bytes=23748120 delta=803376 nonzero=2129987
+I (151379) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=5524320 dropped=0 waits=92455 starves=3 missing=1440 IN packets=144383 bytes=13853508 delta=480678 zero=76 err=73 submit_fail=0
+I (151396) USB_MIC_PCM: frames=5755 pts_same=0 pts_back=0 repeat_hint=0 callback_late=91 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (153219) BOARD_AUDIO: Mic=7201920 AEC=7200768 routed=0/5754580 raw_peak=15995 clean_peak=15995 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=4688 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (156362) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=642
+I (156362) USB_DIAG: window_ms=5002 OUT packets=1194852 bytes=28676448 delta=960408 zero=0 err=0 last=24 submit_fail=0 FB packets=149385 err=44 submit_fail=0 value=00060000 len=4 APP bytes=24542136 delta=794016 nonzero=2147381
+I (156380) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=5764320 dropped=0 waits=96558 starves=3 missing=1440 IN packets=149385 bytes=14333500 delta=479992 zero=78 err=75 submit_fail=0
+I (156398) USB_MIC_PCM: frames=6005 pts_same=0 pts_back=0 repeat_hint=0 callback_late=93 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (161372) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=102
+I (161372) USB_DIAG: window_ms=5009 OUT packets=1234932 bytes=29638368 delta=961920 zero=0 err=0 last=24 submit_fail=0 FB packets=154395 err=44 submit_fail=0 value=00060000 len=4 APP bytes=25352304 delta=810168 nonzero=2165199
+I (161390) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=6002880 dropped=0 waits=99708 starves=4 missing=1920 IN packets=154395 bytes=14814372 delta=480872 zero=79 err=76 submit_fail=0
+I (161408) USB_MIC_PCM: frames=6253 pts_same=0 pts_back=0 repeat_hint=0 callback_late=95 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (163220) BOARD_AUDIO: Mic=7682160 AEC=7681536 routed=0/6235348 raw_peak=16515 clean_peak=16515 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=5001 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (166372) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=318
+I (166372) USB_DIAG: window_ms=5000 OUT packets=1274933 bytes=30598392 delta=960024 zero=0 err=0 last=24 submit_fail=0 FB packets=159395 err=44 submit_fail=0 value=00060000 len=4 APP bytes=26113344 delta=761040 nonzero=2184006
+I (166390) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=6242880 dropped=0 waits=102632 starves=4 missing=1920 IN packets=159395 bytes=15294364 delta=479992 zero=79 err=76 submit_fail=0
+I (166410) USB_MIC_PCM: frames=6504 pts_same=0 pts_back=0 repeat_hint=0 callback_late=95 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (171382) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=510
+I (171382) USB_DIAG: window_ms=5009 OUT packets=1315013 bytes=31560312 delta=961920 zero=0 err=0 last=24 submit_fail=0 FB packets=164405 err=44 submit_fail=0 value=00060000 len=4 APP bytes=26903016 delta=789672 nonzero=2203452
+I (171400) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=6483360 dropped=0 waits=105911 starves=4 missing=1920 IN packets=164405 bytes=15775332 delta=480968 zero=79 err=76 submit_fail=0
+I (171418) USB_MIC_PCM: frames=6754 pts_same=0 pts_back=0 repeat_hint=0 callback_late=95 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (173225) BOARD_AUDIO: Mic=8162160 AEC=8160768 routed=0/6714580 raw_peak=15501 clean_peak=15501 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=5313 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (176391) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=222
+I (176391) USB_DIAG: window_ms=5008 OUT packets=1355085 bytes=32522040 delta=961728 zero=0 err=0 last=24 submit_fail=0 FB packets=169414 err=44 submit_fail=0 value=00060000 len=4 APP bytes=27676248 delta=773232 nonzero=2220044
+I (176410) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=6723840 dropped=0 waits=109758 starves=4 missing=1920 IN packets=169414 bytes=16256190 delta=480858 zero=79 err=76 submit_fail=0
+I (176427) USB_MIC_PCM: frames=7005 pts_same=0 pts_back=0 repeat_hint=0 callback_late=95 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (181391) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=150
+I (181391) USB_DIAG: window_ms=5000 OUT packets=1395086 bytes=33482064 delta=960024 zero=0 err=0 last=24 submit_fail=0 FB packets=174414 err=44 submit_fail=0 value=00060000 len=4 APP bytes=28461600 delta=785352 nonzero=2239391
+I (181409) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=6963840 dropped=0 waits=113352 starves=4 missing=1920 IN packets=174414 bytes=16736196 delta=480006 zero=79 err=76 submit_fail=0
+I (181427) USB_MIC_PCM: frames=7255 pts_same=0 pts_back=0 repeat_hint=0 callback_late=95 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (183229) BOARD_AUDIO: Mic=8642400 AEC=8641536 routed=0/7195348 raw_peak=21106 clean_peak=21106 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=5626 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (186393) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=186
+I (186393) USB_DIAG: window_ms=5002 OUT packets=1435103 bytes=34442472 delta=960408 zero=0 err=0 last=24 submit_fail=0 FB packets=179416 err=44 submit_fail=0 value=00060000 len=4 APP bytes=29236056 delta=774456 nonzero=2257940
+I (186411) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=7204320 dropped=0 waits=116940 starves=4 missing=1920 IN packets=179416 bytes=17216380 delta=480184 zero=79 err=76 submit_fail=0
+I (186429) USB_MIC_PCM: frames=7505 pts_same=0 pts_back=0 repeat_hint=0 callback_late=95 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (191402) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=720
+I (191402) USB_DIAG: window_ms=5009 OUT packets=1475179 bytes=35404296 delta=961824 zero=0 err=0 last=24 submit_fail=0 FB packets=184426 err=44 submit_fail=0 value=00060000 len=4 APP bytes=30016728 delta=780672 nonzero=2275282
+I (191421) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=7444320 dropped=0 waits=119679 starves=4 missing=1920 IN packets=184426 bytes=17697348 delta=480968 zero=79 err=76 submit_fail=0
+I (191438) USB_MIC_PCM: frames=7755 pts_same=0 pts_back=0 repeat_hint=0 callback_late=95 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (193229) BOARD_AUDIO: Mic=9122400 AEC=9120768 routed=0/7674580 raw_peak=16350 clean_peak=16350 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=5938 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (196411) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=240
+I (196411) USB_DIAG: window_ms=5008 OUT packets=1515247 bytes=36365928 delta=961632 zero=0 err=0 last=24 submit_fail=0 FB packets=189434 err=44 submit_fail=0 value=00060000 len=4 APP bytes=30798000 delta=781272 nonzero=2293371
+I (196429) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=7684800 dropped=0 waits=122869 starves=4 missing=1920 IN packets=189434 bytes=18178110 delta=480762 zero=79 err=76 submit_fail=0
+I (196450) USB_MIC_PCM: frames=8005 pts_same=0 pts_back=0 repeat_hint=0 callback_late=96 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (201411) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=288
+I (201411) USB_DIAG: window_ms=5000 OUT packets=1555248 bytes=37325952 delta=960024 zero=0 err=0 last=24 submit_fail=0 FB packets=194435 err=44 submit_fail=0 value=00060000 len=4 APP bytes=31567176 delta=769176 nonzero=2310041
+I (201430) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=7924800 dropped=0 waits=125856 starves=4 missing=1920 IN packets=194435 bytes=18658212 delta=480102 zero=79 err=76 submit_fail=0
+I (201449) USB_MIC_PCM: frames=8255 pts_same=0 pts_back=0 repeat_hint=0 callback_late=96 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (203230) BOARD_AUDIO: Mic=9602400 AEC=9601536 routed=0/8155348 raw_peak=16734 clean_peak=16734 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=6251 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (206412) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=138
+I (206412) USB_DIAG: window_ms=5001 OUT packets=1595257 bytes=38286168 delta=960216 zero=0 err=0 last=24 submit_fail=0 FB packets=199436 err=44 submit_fail=0 value=00060000 len=4 APP bytes=32343480 delta=776304 nonzero=2327583
+I (206430) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=8164800 dropped=0 waits=128829 starves=4 missing=1920 IN packets=199436 bytes=19138300 delta=480088 zero=79 err=76 submit_fail=0
+I (206448) USB_MIC_PCM: frames=8505 pts_same=0 pts_back=0 repeat_hint=0 callback_late=96 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (211420) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=708
+I (211420) USB_DIAG: window_ms=5008 OUT packets=1635322 bytes=39247728 delta=961560 zero=0 err=0 last=24 submit_fail=0 FB packets=204444 err=44 submit_fail=0 value=00060000 len=4 APP bytes=33106200 delta=762720 nonzero=2344935
+I (211438) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=8403840 dropped=0 waits=130558 starves=5 missing=2400 IN packets=204444 bytes=19619076 delta=480776 zero=79 err=76 submit_fail=0
+I (211456) USB_MIC_PCM: frames=8755 pts_same=0 pts_back=0 repeat_hint=0 callback_late=97 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (213234) BOARD_AUDIO: Mic=10082640 AEC=10080768 routed=0/8634580 raw_peak=13319 clean_peak=13319 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=6563 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (216421) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=498
+I (216421) USB_DIAG: window_ms=5000 OUT packets=1675330 bytes=40207920 delta=960192 zero=0 err=0 last=24 submit_fail=0 FB packets=209445 err=54 submit_fail=0 value=00060000 len=4 APP bytes=33899256 delta=793056 nonzero=2361241
+I (216439) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=8636160 dropped=0 waits=133395 starves=6 missing=2880 IN packets=209445 bytes=20098202 delta=479126 zero=89 err=86 submit_fail=0
+I (216457) USB_MIC_PCM: frames=8997 pts_same=0 pts_back=0 repeat_hint=0 callback_late=98 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (221423) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=804
+I (221423) USB_DIAG: window_ms=5001 OUT packets=1715346 bytes=41168304 delta=960384 zero=0 err=0 last=24 submit_fail=0 FB packets=214447 err=54 submit_fail=0 value=00060000 len=4 APP bytes=34687392 delta=788136 nonzero=2388527
+I (221441) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=8876640 dropped=0 waits=137528 starves=6 missing=2880 IN packets=214447 bytes=20578404 delta=480202 zero=89 err=86 submit_fail=0
+I (221459) USB_MIC_PCM: frames=9247 pts_same=0 pts_back=0 repeat_hint=0 callback_late=98 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (223234) BOARD_AUDIO: Mic=10562640 AEC=10561536 routed=0/9115348 raw_peak=16919 clean_peak=16919 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=6876 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (226423) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=726
+I (226423) USB_DIAG: window_ms=5000 OUT packets=1755347 bytes=42128328 delta=960024 zero=0 err=0 last=24 submit_fail=0 FB packets=219447 err=54 submit_fail=0 value=00060000 len=4 APP bytes=35508024 delta=820632 nonzero=2419110
+I (226441) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=9116640 dropped=0 waits=141694 starves=6 missing=2880 IN packets=219447 bytes=21058394 delta=479990 zero=89 err=86 submit_fail=0
+I (226459) USB_MIC_PCM: frames=9497 pts_same=0 pts_back=0 repeat_hint=0 callback_late=98 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (231431) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=180
+I (231431) USB_DIAG: window_ms=5008 OUT packets=1795412 bytes=43089888 delta=961560 zero=0 err=0 last=24 submit_fail=0 FB packets=224455 err=54 submit_fail=0 value=00060000 len=4 APP bytes=36301680 delta=793656 nonzero=2448115
+I (231450) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=9357120 dropped=0 waits=145848 starves=6 missing=2880 IN packets=224455 bytes=21539172 delta=480778 zero=89 err=86 submit_fail=0
+I (231467) USB_MIC_PCM: frames=9747 pts_same=0 pts_back=0 repeat_hint=0 callback_late=98 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (233235) BOARD_AUDIO: Mic=11042880 AEC=11042304 routed=0/9596116 raw_peak=13923 clean_peak=13923 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=7189 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (236432) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=300
+I (236432) USB_DIAG: window_ms=5000 OUT packets=1835420 bytes=44050080 delta=960192 zero=0 err=0 last=24 submit_fail=0 FB packets=229456 err=55 submit_fail=0 value=00060000 len=4 APP bytes=37106040 delta=804360 nonzero=2476321
+I (236450) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=9597120 dropped=0 waits=150013 starves=6 missing=2880 IN packets=229456 bytes=22019162 delta=479990 zero=90 err=87 submit_fail=0
+I (236468) USB_MIC_PCM: frames=9997 pts_same=0 pts_back=0 repeat_hint=0 callback_late=98 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (241432) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=270
+I (241432) USB_DIAG: window_ms=5000 OUT packets=1875421 bytes=45010104 delta=960024 zero=0 err=0 last=24 submit_fail=0 FB packets=234456 err=57 submit_fail=0 value=00060000 len=4 APP bytes=37919616 delta=813576 nonzero=2506881
+I (241450) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=9837120 dropped=0 waits=154161 starves=6 missing=2880 IN packets=234456 bytes=22498978 delta=479816 zero=92 err=89 submit_fail=0
+I (241469) USB_MIC_PCM: frames=10247 pts_same=0 pts_back=0 repeat_hint=0 callback_late=98 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (243239) BOARD_AUDIO: Mic=11522880 AEC=11521536 routed=0/10075348 raw_peak=15588 clean_peak=15588 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=7501 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (246441) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=432
+I (246441) USB_DIAG: window_ms=5008 OUT packets=1915493 bytes=45971832 delta=961728 zero=0 err=0 last=24 submit_fail=0 FB packets=239465 err=58 submit_fail=0 value=00060000 len=4 APP bytes=38715552 delta=795936 nonzero=2540509
+I (246459) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=10077120 dropped=0 waits=158319 starves=6 missing=2880 IN packets=239465 bytes=22979644 delta=480666 zero=94 err=91 submit_fail=0
+I (246477) USB_MIC_PCM: frames=10498 pts_same=0 pts_back=0 repeat_hint=0 callback_late=99 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (251444) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=894
+I (251444) USB_DIAG: window_ms=5003 OUT packets=1955518 bytes=46932432 delta=960600 zero=0 err=0 last=24 submit_fail=0 FB packets=244468 err=59 submit_fail=0 value=00060000 len=4 APP bytes=39528864 delta=813312 nonzero=2574736
+I (251462) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=10317600 dropped=0 waits=162478 starves=6 missing=2880 IN packets=244468 bytes=23459842 delta=480198 zero=95 err=92 submit_fail=0
+I (251480) USB_MIC_PCM: frames=10748 pts_same=0 pts_back=0 repeat_hint=0 callback_late=99 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (253239) BOARD_AUDIO: Mic=12002880 AEC=12002304 routed=0/10556116 raw_peak=15977 clean_peak=15977 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=7814 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (256451) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=96
+I (256451) USB_DIAG: window_ms=5007 OUT packets=1995575 bytes=47893800 delta=961368 zero=0 err=0 last=24 submit_fail=0 FB packets=249475 err=59 submit_fail=0 value=00060000 len=4 APP bytes=40321800 delta=792936 nonzero=2609001
+I (256471) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=10557600 dropped=0 waits=166615 starves=6 missing=2880 IN packets=249475 bytes=23940508 delta=480666 zero=95 err=92 submit_fail=0
+I (256490) USB_MIC_PCM: frames=10998 pts_same=0 pts_back=0 repeat_hint=0 callback_late=99 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (261451) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=90
+I (261451) USB_DIAG: window_ms=5000 OUT packets=2035576 bytes=48853824 delta=960024 zero=0 err=0 last=24 submit_fail=0 FB packets=254476 err=59 submit_fail=0 value=00060000 len=4 APP bytes=41141160 delta=819360 nonzero=2645576
+I (261469) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=10797600 dropped=0 waits=170774 starves=6 missing=2880 IN packets=254476 bytes=24420610 delta=480102 zero=95 err=92 submit_fail=0
+I (261487) USB_MIC_PCM: frames=11248 pts_same=0 pts_back=0 repeat_hint=0 callback_late=99 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (263240) BOARD_AUDIO: Mic=12483120 AEC=12481536 routed=0/11035348 raw_peak=17062 clean_peak=17062 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=8126 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (266453) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=354
+I (266453) USB_DIAG: window_ms=5001 OUT packets=2075592 bytes=49814208 delta=960384 zero=0 err=0 last=24 submit_fail=0 FB packets=259478 err=61 submit_fail=0 value=00060000 len=4 APP bytes=41927448 delta=786288 nonzero=2680362
+I (266471) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=11037600 dropped=0 waits=174902 starves=6 missing=2880 IN packets=259478 bytes=24900412 delta=479802 zero=99 err=96 submit_fail=0
+I (266489) USB_MIC_PCM: frames=11498 pts_same=0 pts_back=0 repeat_hint=0 callback_late=101 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (271461) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=516
+I (271461) USB_DIAG: window_ms=5008 OUT packets=2115660 bytes=50775840 delta=961632 zero=0 err=0 last=24 submit_fail=0 FB packets=264486 err=61 submit_fail=0 value=00060000 len=4 APP bytes=42720264 delta=792816 nonzero=2713822
+I (271480) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=11275680 dropped=0 waits=178172 starves=7 missing=3360 IN packets=264486 bytes=25381186 delta=480774 zero=99 err=96 submit_fail=0
+I (271497) USB_MIC_PCM: frames=11746 pts_same=0 pts_back=0 repeat_hint=0 callback_late=105 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (273245) BOARD_AUDIO: Mic=12963120 AEC=12962304 routed=0/11516116 raw_peak=9904 clean_peak=9904 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=8439 dsp_max_us=0 reset_max_us=0 stack_free=22572
+I (276463) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=750
+I (276463) USB_DIAG: window_ms=5001 OUT packets=2155673 bytes=51736152 delta=960312 zero=0 err=0 last=24 submit_fail=0 FB packets=269488 err=61 submit_fail=0 value=00060000 len=4 APP bytes=43424280 delta=704016 nonzero=2748724
+I (276481) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=11516160 dropped=0 waits=182095 starves=7 missing=3360 IN packets=269488 bytes=25861372 delta=480186 zero=99 err=96 submit_fail=0
+I (276499) USB_MIC_PCM: frames=11996 pts_same=0 pts_back=0 repeat_hint=0 callback_late=105 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (281472) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=156
+I (281472) USB_DIAG: window_ms=5009 OUT packets=2195749 bytes=52697976 delta=961824 zero=0 err=0 last=24 submit_fail=0 FB packets=274497 err=61 submit_fail=0 value=00060000 len=4 APP bytes=44140440 delta=716160 nonzero=2784974
+I (281491) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=11756160 dropped=0 waits=186030 starves=7 missing=3360 IN packets=274497 bytes=26342242 delta=480870 zero=99 err=96 submit_fail=0
+I (281508) USB_MIC_PCM: frames=12247 pts_same=0 pts_back=0 repeat_hint=0 callback_late=106 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (283245) BOARD_AUDIO: Mic=13443120 AEC=13441536 routed=0/11995348 raw_peak=5992 clean_peak=5992 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=8751 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (286482) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=708
+I (286482) USB_DIAG: window_ms=5009 OUT packets=2235826 bytes=53659824 delta=961848 zero=0 err=0 last=24 submit_fail=0 FB packets=279507 err=72 submit_fail=0 value=00060000 len=4 APP bytes=44892216 delta=751776 nonzero=2822333
+I (286500) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=11996640 dropped=0 waits=189910 starves=7 missing=3360 IN packets=279507 bytes=26822140 delta=479898 zero=110 err=107 submit_fail=0
+I (286518) USB_MIC_PCM: frames=12497 pts_same=0 pts_back=0 repeat_hint=0 callback_late=106 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (291490) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=12
+I (291490) USB_DIAG: window_ms=5008 OUT packets=2275893 bytes=54621432 delta=961608 zero=0 err=0 last=24 submit_fail=0 FB packets=284515 err=72 submit_fail=0 value=00060000 len=4 APP bytes=45599712 delta=707496 nonzero=2865603
+I (291510) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=12237120 dropped=0 waits=193836 starves=7 missing=3360 IN packets=284515 bytes=27302916 delta=480776 zero=110 err=107 submit_fail=0
+I (291529) USB_MIC_PCM: frames=12748 pts_same=0 pts_back=0 repeat_hint=0 callback_late=106 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (293249) BOARD_AUDIO: Mic=13923360 AEC=13922304 routed=0/12476116 raw_peak=5517 clean_peak=5517 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=9064 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (296492) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=216
+I (296492) USB_DIAG: window_ms=5001 OUT packets=2315907 bytes=55581768 delta=960336 zero=0 err=0 last=24 submit_fail=0 FB packets=289517 err=72 submit_fail=0 value=00060000 len=4 APP bytes=46341672 delta=741960 nonzero=2913826
+I (296510) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=12477120 dropped=0 waits=197754 starves=7 missing=3360 IN packets=289517 bytes=27783100 delta=480184 zero=110 err=107 submit_fail=0
+I (296528) USB_MIC_PCM: frames=12998 pts_same=0 pts_back=0 repeat_hint=0 callback_late=106 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (301492) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=234
+I (301492) USB_DIAG: window_ms=5000 OUT packets=2355908 bytes=56541792 delta=960024 zero=0 err=0 last=24 submit_fail=0 FB packets=294517 err=72 submit_fail=0 value=00060000 len=4 APP bytes=47061936 delta=720264 nonzero=2960877
+I (301510) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=12717120 dropped=0 waits=201673 starves=7 missing=3360 IN packets=294517 bytes=28263106 delta=480006 zero=110 err=107 submit_fail=0
+I (301528) USB_MIC_PCM: frames=13248 pts_same=0 pts_back=0 repeat_hint=0 callback_late=107 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (303250) BOARD_AUDIO: Mic=14403600 AEC=14403072 routed=0/12956884 raw_peak=10713 clean_peak=10713 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=9377 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (306501) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=480
+I (306501) USB_DIAG: window_ms=5008 OUT packets=2395980 bytes=57503520 delta=961728 zero=0 err=0 last=24 submit_fail=0 FB packets=299526 err=72 submit_fail=0 value=00060000 len=4 APP bytes=47795448 delta=733512 nonzero=3007965
+I (306519) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=12957600 dropped=0 waits=205612 starves=7 missing=3360 IN packets=299526 bytes=28743964 delta=480858 zero=110 err=107 submit_fail=0
+I (306537) USB_MIC_PCM: frames=13498 pts_same=0 pts_back=0 repeat_hint=0 callback_late=108 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (311508) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=6
+I (311508) USB_DIAG: window_ms=5007 OUT packets=2436039 bytes=58464936 delta=961416 zero=0 err=0 last=24 submit_fail=0 FB packets=304533 err=72 submit_fail=0 value=00060000 len=4 APP bytes=48524976 delta=729528 nonzero=3055087
+I (311527) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=13198080 dropped=0 waits=209548 starves=7 missing=3360 IN packets=304533 bytes=29224642 delta=480678 zero=110 err=107 submit_fail=0
+I (311547) USB_MIC_PCM: frames=13749 pts_same=0 pts_back=0 repeat_hint=0 callback_late=108 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (313254) BOARD_AUDIO: Mic=14883600 AEC=14882304 routed=0/13436116 raw_peak=4254 clean_peak=4254 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=9689 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (316512) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=138
+I (316512) USB_DIAG: window_ms=5003 OUT packets=2476069 bytes=59425656 delta=960720 zero=0 err=0 last=24 submit_fail=0 FB packets=309537 err=72 submit_fail=0 value=00060000 len=4 APP bytes=49231944 delta=706968 nonzero=3098697
+I (316530) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=13438080 dropped=0 waits=213493 starves=7 missing=3360 IN packets=309537 bytes=29704924 delta=480282 zero=111 err=108 submit_fail=0
+I (316548) USB_MIC_PCM: frames=13999 pts_same=0 pts_back=0 repeat_hint=0 callback_late=130 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (321512) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=114
+I (321512) USB_DIAG: window_ms=5000 OUT packets=2516070 bytes=60385680 delta=960024 zero=0 err=0 last=24 submit_fail=0 FB packets=314537 err=72 submit_fail=0 value=00060000 len=4 APP bytes=49946544 delta=714600 nonzero=3145497
+I (321530) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=13678080 dropped=0 waits=217396 starves=7 missing=3360 IN packets=314537 bytes=30184930 delta=480006 zero=111 err=108 submit_fail=0
+I (321549) USB_MIC_PCM: frames=14249 pts_same=0 pts_back=0 repeat_hint=0 callback_late=132 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (323254) BOARD_AUDIO: Mic=15363600 AEC=15363072 routed=0/13916884 raw_peak=7025 clean_peak=7025 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=10002 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (326521) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=612
+I (326521) USB_DIAG: window_ms=5009 OUT packets=2556143 bytes=61347432 delta=961752 zero=0 err=0 last=24 submit_fail=0 FB packets=319546 err=72 submit_fail=0 value=00060000 len=4 APP bytes=50637456 delta=690912 nonzero=3189417
+I (326540) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=13918560 dropped=0 waits=221353 starves=7 missing=3360 IN packets=319546 bytes=30665788 delta=480858 zero=111 err=108 submit_fail=0
+I (326557) USB_MIC_PCM: frames=14499 pts_same=0 pts_back=0 repeat_hint=0 callback_late=153 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (331530) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=90
+I (331530) USB_DIAG: window_ms=5008 OUT packets=2596215 bytes=62309160 delta=961728 zero=0 err=0 last=24 submit_fail=0 FB packets=324555 err=72 submit_fail=0 value=00060000 len=4 APP bytes=51352008 delta=714552 nonzero=3234339
+I (331548) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=14159040 dropped=0 waits=225299 starves=7 missing=3360 IN packets=324555 bytes=31146660 delta=480872 zero=111 err=108 submit_fail=0
+I (331569) USB_MIC_PCM: frames=14750 pts_same=0 pts_back=0 repeat_hint=0 callback_late=157 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (333254) BOARD_AUDIO: Mic=15843840 AEC=15842304 routed=0/14396116 raw_peak=7950 clean_peak=7950 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=10314 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (336532) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=120
+I (336532) USB_DIAG: window_ms=5002 OUT packets=2636232 bytes=63269568 delta=960408 zero=0 err=0 last=24 submit_fail=0 FB packets=329558 err=72 submit_fail=0 value=00060000 len=4 APP bytes=52047480 delta=695472 nonzero=3279744
+I (336550) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=14399040 dropped=0 waits=229246 starves=7 missing=3360 IN packets=329558 bytes=31626940 delta=480280 zero=111 err=108 submit_fail=0
+I (336569) USB_MIC_PCM: frames=15000 pts_same=0 pts_back=0 repeat_hint=0 callback_late=164 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (341541) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=516
+I (341541) USB_DIAG: window_ms=5009 OUT packets=2676305 bytes=64231320 delta=961752 zero=0 err=0 last=24 submit_fail=0 FB packets=334567 err=72 submit_fail=0 value=00060000 len=4 APP bytes=52767240 delta=719760 nonzero=3324347
+I (341559) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=14639520 dropped=0 waits=233097 starves=7 missing=3360 IN packets=334567 bytes=32107812 delta=480872 zero=111 err=108 submit_fail=0
+I (341577) USB_MIC_PCM: frames=15250 pts_same=0 pts_back=0 repeat_hint=0 callback_late=166 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (343255) BOARD_AUDIO: Mic=16323840 AEC=16323072 routed=0/14876884 raw_peak=4417 clean_peak=4417 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=10627 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (346551) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=114
+I (346551) USB_DIAG: window_ms=5009 OUT packets=2716385 bytes=65193240 delta=961920 zero=0 err=0 last=24 submit_fail=0 FB packets=339577 err=72 submit_fail=0 value=00060000 len=4 APP bytes=53470656 delta=703416 nonzero=3369128
+I (346569) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=14880000 dropped=0 waits=236979 starves=7 missing=3360 IN packets=339577 bytes=32588762 delta=480950 zero=111 err=108 submit_fail=0
+I (346590) USB_MIC_PCM: frames=15501 pts_same=0 pts_back=0 repeat_hint=0 callback_late=167 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (351552) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=102
+I (351552) USB_DIAG: window_ms=5001 OUT packets=2756393 bytes=66153432 delta=960192 zero=0 err=0 last=24 submit_fail=0 FB packets=344578 err=72 submit_fail=0 value=00060000 len=4 APP bytes=54181080 delta=710424 nonzero=3414955
+I (351570) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=15120000 dropped=0 waits=240900 starves=7 missing=3360 IN packets=344578 bytes=33068868 delta=480106 zero=111 err=108 submit_fail=0
+I (351588) USB_MIC_PCM: frames=15751 pts_same=0 pts_back=0 repeat_hint=0 callback_late=168 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (353259) BOARD_AUDIO: Mic=16803840 AEC=16802304 routed=0/15356116 raw_peak=6456 clean_peak=6456 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=10939 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (356561) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=660
+I (356561) USB_DIAG: window_ms=5008 OUT packets=2796466 bytes=67115184 delta=961752 zero=0 err=0 last=24 submit_fail=0 FB packets=349587 err=92 submit_fail=0 value=00060000 len=4 APP bytes=54922464 delta=741384 nonzero=3462239
+I (356579) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=15360480 dropped=0 waits=244813 starves=7 missing=3360 IN packets=349587 bytes=33547802 delta=478934 zero=131 err=128 submit_fail=0
+I (356597) USB_MIC_PCM: frames=16001 pts_same=0 pts_back=0 repeat_hint=0 callback_late=168 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (361562) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=726
+I (361562) USB_DIAG: window_ms=5001 OUT packets=2836475 bytes=68075400 delta=960216 zero=0 err=0 last=24 submit_fail=0 FB packets=354588 err=93 submit_fail=0 value=00060000 len=4 APP bytes=55635168 delta=712704 nonzero=3523583
+I (361580) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=15600480 dropped=0 waits=248735 starves=7 missing=3360 IN packets=354588 bytes=34027812 delta=480010 zero=132 err=129 submit_fail=0
+I (361598) USB_MIC_PCM: frames=16251 pts_same=0 pts_back=0 repeat_hint=0 callback_late=168 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (363265) BOARD_AUDIO: Mic=17284080 AEC=17283072 routed=0/15836884 raw_peak=4476 clean_peak=4476 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=11252 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (366571) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=192
+I (366571) USB_DIAG: window_ms=5008 OUT packets=2876547 bytes=69037128 delta=961728 zero=0 err=0 last=24 submit_fail=0 FB packets=359597 err=93 submit_fail=0 value=00060000 len=4 APP bytes=56384016 delta=748848 nonzero=3595528
+I (366589) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=15838080 dropped=0 waits=252414 starves=8 missing=3840 IN packets=359597 bytes=34508666 delta=480854 zero=132 err=129 submit_fail=0
+I (366607) USB_MIC_PCM: frames=16499 pts_same=0 pts_back=0 repeat_hint=0 callback_late=168 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (371573) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=294
+I (371573) USB_DIAG: window_ms=5002 OUT packets=2916564 bytes=69997536 delta=960408 zero=0 err=0 last=24 submit_fail=0 FB packets=364599 err=93 submit_fail=0 value=00060000 len=4 APP bytes=57120552 delta=736536 nonzero=3664717
+I (371591) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=16078560 dropped=0 waits=256078 starves=8 missing=3840 IN packets=364599 bytes=34988868 delta=480202 zero=132 err=129 submit_fail=0
+I (371609) USB_MIC_PCM: frames=16749 pts_same=0 pts_back=0 repeat_hint=0 callback_late=168 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (373265) BOARD_AUDIO: Mic=17764080 AEC=17762304 routed=0/16316116 raw_peak=32768 clean_peak=32768 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=11564 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (376580) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=498
+I (376580) USB_DIAG: window_ms=5006 OUT packets=2956620 bytes=70958880 delta=961344 zero=0 err=0 last=24 submit_fail=0 FB packets=369606 err=93 submit_fail=0 value=00060000 len=4 APP bytes=57849552 delta=729000 nonzero=3732595
+I (376598) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=16318560 dropped=0 waits=260004 starves=8 missing=3840 IN packets=369606 bytes=35469530 delta=480662 zero=132 err=129 submit_fail=0
+I (376616) USB_MIC_PCM: frames=16999 pts_same=0 pts_back=0 repeat_hint=0 callback_late=169 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (381583) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=774
+I (381583) USB_DIAG: window_ms=5003 OUT packets=2996645 bytes=71919480 delta=960600 zero=0 err=0 last=24 submit_fail=0 FB packets=374609 err=93 submit_fail=0 value=00060000 len=4 APP bytes=58577808 delta=728256 nonzero=3799507
+I (381601) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=16559040 dropped=0 waits=263926 starves=8 missing=3840 IN packets=374609 bytes=35949828 delta=480298 zero=132 err=129 submit_fail=0
+I (381619) USB_MIC_PCM: frames=17249 pts_same=0 pts_back=0 repeat_hint=0 callback_late=169 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (383265) BOARD_AUDIO: Mic=18244320 AEC=18243072 routed=0/16796884 raw_peak=32768 clean_peak=32768 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=11877 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (386592) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=234
+I (386592) USB_DIAG: window_ms=5008 OUT packets=3036717 bytes=72881208 delta=961728 zero=0 err=0 last=24 submit_fail=0 FB packets=379618 err=93 submit_fail=0 value=00060000 len=4 APP bytes=59292000 delta=714192 nonzero=3862106
+I (386610) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=16799040 dropped=0 waits=267849 starves=8 missing=3840 IN packets=379618 bytes=36430682 delta=480854 zero=132 err=129 submit_fail=0
+I (386628) USB_MIC_PCM: frames=17500 pts_same=0 pts_back=0 repeat_hint=0 callback_late=169 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (391593) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=174
+I (391593) USB_DIAG: window_ms=5000 OUT packets=3076725 bytes=73841400 delta=960192 zero=0 err=0 last=24 submit_fail=0 FB packets=384619 err=93 submit_fail=0 value=00060000 len=4 APP bytes=60032184 delta=740184 nonzero=3929252
+I (391611) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=17039040 dropped=0 waits=271785 starves=8 missing=3840 IN packets=384619 bytes=36910788 delta=480106 zero=132 err=129 submit_fail=0
+I (391630) USB_MIC_PCM: frames=17750 pts_same=0 pts_back=0 repeat_hint=0 callback_late=169 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (393265) BOARD_AUDIO: Mic=18724320 AEC=18723840 routed=0/17277652 raw_peak=11747 clean_peak=11747 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=12190 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (396602) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=720
+I (396602) USB_DIAG: window_ms=5009 OUT packets=3116798 bytes=74803152 delta=961752 zero=0 err=0 last=24 submit_fail=0 FB packets=389628 err=93 submit_fail=0 value=00060000 len=4 APP bytes=60749232 delta=717048 nonzero=3995381
+I (396620) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=17279520 dropped=0 waits=275721 starves=8 missing=3840 IN packets=389628 bytes=37391642 delta=480854 zero=132 err=129 submit_fail=0
+I (396638) USB_MIC_PCM: frames=18000 pts_same=0 pts_back=0 repeat_hint=0 callback_late=169 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (401610) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=132
+I (401610) USB_DIAG: window_ms=5008 OUT packets=3156863 bytes=75764712 delta=961560 zero=0 err=0 last=24 submit_fail=0 FB packets=394636 err=93 submit_fail=0 value=00060000 len=4 APP bytes=61491672 delta=742440 nonzero=4062155
+I (401628) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=17520000 dropped=0 waits=279660 starves=8 missing=3840 IN packets=394636 bytes=37872418 delta=480776 zero=132 err=129 submit_fail=0
+I (401648) USB_MIC_PCM: frames=18251 pts_same=0 pts_back=0 repeat_hint=0 callback_late=169 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (403269) BOARD_AUDIO: Mic=19204320 AEC=19203072 routed=0/17756884 raw_peak=9449 clean_peak=9449 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=12502 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (406611) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=48
+I (406611) USB_DIAG: window_ms=5001 OUT packets=3196875 bytes=76725000 delta=960288 zero=0 err=0 last=24 submit_fail=0 FB packets=399638 err=93 submit_fail=0 value=00060000 len=4 APP bytes=62211192 delta=719520 nonzero=4127629
+I (406630) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=17760000 dropped=0 waits=283573 starves=8 missing=3840 IN packets=399638 bytes=38352602 delta=480184 zero=132 err=129 submit_fail=0
+I (406649) USB_MIC_PCM: frames=18501 pts_same=0 pts_back=0 repeat_hint=0 callback_late=169 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (411612) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=180
+I (411612) USB_DIAG: window_ms=5000 OUT packets=3236880 bytes=77685120 delta=960120 zero=0 err=0 last=24 submit_fail=0 FB packets=404639 err=94 submit_fail=0 value=00060000 len=4 APP bytes=62935704 delta=724512 nonzero=4193644
+I (411630) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=18000000 dropped=0 waits=287502 starves=8 missing=3840 IN packets=404639 bytes=38832612 delta=480010 zero=133 err=130 submit_fail=0
+I (411648) USB_MIC_PCM: frames=18751 pts_same=0 pts_back=0 repeat_hint=0 callback_late=169 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (413275) BOARD_AUDIO: Mic=19684560 AEC=19683840 routed=0/18237652 raw_peak=10535 clean_peak=10535 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=12815 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (416622) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=768
+I (416622) USB_DIAG: window_ms=5009 OUT packets=3276957 bytes=78646968 delta=961848 zero=0 err=0 last=24 submit_fail=0 FB packets=409649 err=95 submit_fail=0 value=00060000 len=4 APP bytes=63670632 delta=734928 nonzero=4259535
+I (416640) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=18240960 dropped=0 waits=291422 starves=8 missing=3840 IN packets=409649 bytes=39313466 delta=480854 zero=134 err=131 submit_fail=0
+I (416658) USB_MIC_PCM: frames=19001 pts_same=0 pts_back=0 repeat_hint=0 callback_late=169 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (421632) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=102
+I (421632) USB_DIAG: window_ms=5010 OUT packets=3317041 bytes=79608984 delta=962016 zero=0 err=0 last=24 submit_fail=0 FB packets=414659 err=95 submit_fail=0 value=00060000 len=4 APP bytes=64408632 delta=738000 nonzero=4327342
+I (421651) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=18480960 dropped=0 waits=295358 starves=8 missing=3840 IN packets=414659 bytes=39794434 delta=480968 zero=134 err=131 submit_fail=0
+I (421668) USB_MIC_PCM: frames=19252 pts_same=0 pts_back=0 repeat_hint=0 callback_late=169 callback_max_us=26020 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (423279) BOARD_AUDIO: Mic=20164800 AEC=20163072 routed=0/18716884 raw_peak=12669 clean_peak=12669 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=13127 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (426633) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=336
+I (426633) USB_DIAG: window_ms=5000 OUT packets=3357046 bytes=80569104 delta=960120 zero=0 err=0 last=24 submit_fail=0 FB packets=419660 err=109 submit_fail=0 value=00060000 len=4 APP bytes=65210256 delta=801624 nonzero=4404578
+I (426651) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=18720960 dropped=0 waits=299451 starves=8 missing=3840 IN packets=419660 bytes=40272510 delta=478076 zero=155 err=152 submit_fail=0
+I (426669) USB_MIC_PCM: frames=19501 pts_same=0 pts_back=0 repeat_hint=0 callback_late=170 callback_max_us=26725 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (431643) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=828
+I (431643) USB_DIAG: window_ms=5009 OUT packets=3397126 bytes=81531024 delta=961920 zero=0 err=0 last=24 submit_fail=0 FB packets=424670 err=109 submit_fail=0 value=00060000 len=4 APP bytes=65994456 delta=784200 nonzero=4498548
+I (431661) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=18961440 dropped=0 waits=303471 starves=8 missing=3840 IN packets=424670 bytes=40753480 delta=480970 zero=155 err=152 submit_fail=0
+I (431679) USB_MIC_PCM: frames=19752 pts_same=0 pts_back=0 repeat_hint=0 callback_late=170 callback_max_us=26725 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (433279) BOARD_AUDIO: Mic=20645040 AEC=20643840 routed=0/19197652 raw_peak=10111 clean_peak=10111 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=13440 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (436649) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=192
+I (436649) USB_DIAG: window_ms=5006 OUT packets=3437179 bytes=82492296 delta=961272 zero=0 err=0 last=24 submit_fail=0 FB packets=429676 err=109 submit_fail=0 value=00060000 len=4 APP bytes=66794712 delta=800256 nonzero=4597504
+I (436668) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=19201920 dropped=0 waits=307559 starves=8 missing=3840 IN packets=429676 bytes=41234046 delta=480566 zero=155 err=152 submit_fail=0
+I (436685) USB_MIC_PCM: frames=20002 pts_same=0 pts_back=0 repeat_hint=0 callback_late=170 callback_max_us=26725 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (441655) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=306
+I (441655) USB_DIAG: window_ms=5005 OUT packets=3477223 bytes=83453352 delta=961056 zero=0 err=0 last=24 submit_fail=0 FB packets=434682 err=109 submit_fail=0 value=00060000 len=4 APP bytes=67591560 delta=796848 nonzero=4694015
+I (441673) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=19441920 dropped=0 waits=311644 starves=8 missing=3840 IN packets=434682 bytes=41714632 delta=480586 zero=155 err=152 submit_fail=0
+I (441693) USB_MIC_PCM: frames=20253 pts_same=0 pts_back=0 repeat_hint=0 callback_late=170 callback_max_us=26725 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (443285) BOARD_AUDIO: Mic=21125040 AEC=21123072 routed=0/19676884 raw_peak=10298 clean_peak=10298 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=13752 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (446662) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=690
+I (446662) USB_DIAG: window_ms=5007 OUT packets=3517284 bytes=84414816 delta=961464 zero=0 err=0 last=24 submit_fail=0 FB packets=439690 err=109 submit_fail=0 value=00060000 len=4 APP bytes=68380200 delta=788640 nonzero=4791780
+I (446681) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=19682400 dropped=0 waits=315797 starves=8 missing=3840 IN packets=439690 bytes=42195200 delta=480568 zero=157 err=154 submit_fail=0
+I (446698) USB_MIC_PCM: frames=20503 pts_same=0 pts_back=0 repeat_hint=0 callback_late=171 callback_max_us=26725 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (451672) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=138
+I (451672) USB_DIAG: window_ms=5009 OUT packets=3557361 bytes=85376664 delta=961848 zero=0 err=0 last=24 submit_fail=0 FB packets=444699 err=109 submit_fail=0 value=00060000 len=4 APP bytes=69187728 delta=807528 nonzero=4896067
+I (451690) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=19922880 dropped=0 waits=319937 starves=8 missing=3840 IN packets=444699 bytes=42676070 delta=480870 zero=157 err=154 submit_fail=0
+I (451708) USB_MIC_PCM: frames=20753 pts_same=0 pts_back=0 repeat_hint=0 callback_late=171 callback_max_us=26725 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (453289) BOARD_AUDIO: Mic=21605280 AEC=21603840 routed=0/20157652 raw_peak=11608 clean_peak=11608 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=14065 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (456681) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=696
+I (456681) USB_DIAG: window_ms=5009 OUT packets=3597434 bytes=86338416 delta=961752 zero=0 err=0 last=24 submit_fail=0 FB packets=449708 err=109 submit_fail=0 value=00060000 len=4 APP bytes=69978096 delta=790368 nonzero=4997526
+I (456699) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=20163360 dropped=0 waits=324080 starves=8 missing=3840 IN packets=449708 bytes=43156928 delta=480858 zero=157 err=154 submit_fail=0
+I (456717) USB_MIC_PCM: frames=21004 pts_same=0 pts_back=0 repeat_hint=0 callback_late=171 callback_max_us=26725 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (461682) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=774
+I (461682) USB_DIAG: window_ms=5000 OUT packets=3637442 bytes=87298608 delta=960192 zero=0 err=0 last=24 submit_fail=0 FB packets=454709 err=109 submit_fail=0 value=00060000 len=4 APP bytes=70796304 delta=818208 nonzero=5107421
+I (461700) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=20403360 dropped=0 waits=328219 starves=8 missing=3840 IN packets=454709 bytes=43637030 delta=480102 zero=157 err=154 submit_fail=0
+I (461718) USB_MIC_PCM: frames=21254 pts_same=0 pts_back=0 repeat_hint=0 callback_late=171 callback_max_us=26725 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (463289) BOARD_AUDIO: Mic=22085280 AEC=22084608 routed=0/20638420 raw_peak=11442 clean_peak=11442 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=0 bypass_frames=14378 dsp_max_us=0 reset_max_us=0 stack_free=22476
+I (466690) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=3 queued=54
+I (466690) USB_DIAG: window_ms=5008 OUT packets=3677510 bytes=88260240 delta=961632 zero=0 err=0 last=24 submit_fail=0 FB packets=459718 err=109 submit_fail=0 value=00060000 len=4 APP bytes=71583432 delta=787128 nonzero=5212319
+I (466710) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=20643360 dropped=0 waits=332350 starves=8 missing=3840 IN packets=459718 bytes=44117888 delta=480858 zero=157 err=154 submit_fail=0
+I (466726) USB_MIC_PCM: frames=21504 pts_same=0 pts_back=0 repeat_hint=0 callback_late=171 callback_max_us=26725 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (471690) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=18
+I (471690) USB_DIAG: window_ms=5000 OUT packets=3717511 bytes=89220264 delta=960024 zero=0 err=0 last=24 submit_fail=0 FB packets=464718 err=110 submit_fail=0 value=00060000 len=4 APP bytes=72180888 delta=597456 nonzero=5292374
+I (471714) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=20880960 dropped=0 waits=335748 starves=8 missing=3840 IN packets=464718 bytes=44592992 delta=475104 zero=208 err=205 submit_fail=0
+I (471739) USB_MIC_PCM: frames=21752 pts_same=0 pts_back=0 repeat_hint=0 callback_late=215 callback_max_us=26725 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (473294) BOARD_AUDIO: Mic=22565520 AEC=22563840 routed=0/21117652 raw_peak=32768 clean_peak=13279 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=176 bypass_frames=14514 dsp_max_us=7596 reset_max_us=0 stack_free=22320
+I (476699) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=2 queued=300
+I (476699) USB_DIAG: window_ms=5008 OUT packets=3757582 bytes=90181968 delta=961704 zero=0 err=0 last=24 submit_fail=0 FB packets=469727 err=114 submit_fail=0 value=00060000 len=4 APP bytes=72737448 delta=556560 nonzero=5414873
+I (476722) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=21118560 dropped=0 waits=339024 starves=8 missing=3840 IN packets=469727 bytes=45067518 delta=474526 zero=274 err=271 submit_fail=0
+I (476743) USB_MIC_PCM: frames=21999 pts_same=0 pts_back=0 repeat_hint=0 callback_late=266 callback_max_us=27183 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (481699) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=312
+I (481700) USB_DIAG: window_ms=5000 OUT packets=3797585 bytes=91142040 delta=960072 zero=0 err=0 last=24 submit_fail=0 FB packets=474727 err=114 submit_fail=0 value=00060000 len=4 APP bytes=73314552 delta=577104 nonzero=5551791
+I (481718) USB_MIC: profile=mic-paced-v6 active=1 queued=6240 written=21350400 dropped=0 waits=340604 starves=9 missing=4320 IN packets=474727 bytes=45544064 delta=476546 zero=310 err=306 submit_fail=0
+I (481736) USB_MIC_PCM: frames=22240 pts_same=0 pts_back=0 repeat_hint=0 callback_late=321 callback_max_us=28058 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (483294) BOARD_AUDIO: Mic=23045520 AEC=23044608 routed=0/21598420 raw_peak=32768 clean_peak=12129 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=489 bypass_frames=14514 dsp_max_us=7781 reset_max_us=0 stack_free=22320
+I (486700) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=498
+I (486700) USB_DIAG: window_ms=5000 OUT packets=3837589 bytes=92102136 delta=960096 zero=0 err=0 last=24 submit_fail=0 FB packets=479728 err=115 submit_fail=0 value=00060000 len=4 APP bytes=73891824 delta=577272 nonzero=5690243
+I (486718) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=21589920 dropped=0 waits=341794 starves=9 missing=4320 IN packets=479728 bytes=46016284 delta=472220 zero=392 err=385 submit_fail=0
+I (486736) USB_MIC_PCM: frames=22490 pts_same=0 pts_back=0 repeat_hint=0 callback_late=372 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (491701) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=504
+I (491701) USB_DIAG: window_ms=5001 OUT packets=3877597 bytes=93062328 delta=960192 zero=0 err=0 last=24 submit_fail=0 FB packets=484729 err=115 submit_fail=0 value=00060000 len=4 APP bytes=74464656 delta=572832 nonzero=5825154
+I (491720) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=21828000 dropped=0 waits=344754 starves=9 missing=4320 IN packets=484729 bytes=46493214 delta=476930 zero=425 err=417 submit_fail=0
+I (491738) USB_MIC_PCM: frames=22738 pts_same=0 pts_back=0 repeat_hint=0 callback_late=416 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1473
+I (493294) BOARD_AUDIO: Mic=23525520 AEC=23523840 routed=0/22077652 raw_peak=32767 clean_peak=8556 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=801 bypass_frames=14514 dsp_max_us=7781 reset_max_us=0 stack_free=22320
+I (496708) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=30
+I (496709) USB_DIAG: window_ms=5007 OUT packets=3917660 bytes=94023840 delta=961512 zero=0 err=0 last=24 submit_fail=0 FB packets=489737 err=158 submit_fail=0 value=00060000 len=4 APP bytes=75027360 delta=562704 nonzero=5961900
+I (496737) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=22065120 dropped=0 waits=347895 starves=9 missing=4320 IN packets=489737 bytes=46963420 delta=470206 zero=535 err=524 submit_fail=0
+I (496748) USB_MIC_PCM: frames=22985 pts_same=0 pts_back=0 repeat_hint=0 callback_late=466 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (501709) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=6
+I (501710) USB_DIAG: window_ms=5000 OUT packets=3957668 bytes=94984032 delta=960192 zero=0 err=0 last=24 submit_fail=0 FB packets=494738 err=158 submit_fail=0 value=00060000 len=4 APP bytes=75583104 delta=555744 nonzero=6092836
+I (501729) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=22303680 dropped=0 waits=351154 starves=9 missing=4320 IN packets=494738 bytes=47440448 delta=477028 zero=567 err=556 submit_fail=0
+I (501746) USB_MIC_PCM: frames=23234 pts_same=0 pts_back=0 repeat_hint=0 callback_late=513 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (503294) BOARD_AUDIO: Mic=24005520 AEC=24004608 routed=0/22558420 raw_peak=20779 clean_peak=10693 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=1114 bypass_frames=14514 dsp_max_us=7910 reset_max_us=0 stack_free=22320
+I (506718) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=72
+I (506718) USB_DIAG: window_ms=5008 OUT packets=3997740 bytes=95945760 delta=961728 zero=0 err=0 last=24 submit_fail=0 FB packets=499747 err=160 submit_fail=0 value=00060000 len=4 APP bytes=76144992 delta=561888 nonzero=6224260
+I (506737) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=22541280 dropped=0 waits=354486 starves=9 missing=4320 IN packets=499747 bytes=47916418 delta=475970 zero=618 err=605 submit_fail=0
+I (506754) USB_MIC_PCM: frames=23481 pts_same=0 pts_back=0 repeat_hint=0 callback_late=554 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (511719) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=330
+I (511719) USB_DIAG: window_ms=5000 OUT packets=4037744 bytes=96905856 delta=960096 zero=0 err=0 last=24 submit_fail=0 FB packets=504747 err=160 submit_fail=0 value=00060000 len=4 APP bytes=76752672 delta=607680 nonzero=6372554
+I (511738) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=22781760 dropped=0 waits=357898 starves=9 missing=4320 IN packets=504747 bytes=48396416 delta=479998 zero=618 err=605 submit_fail=0
+I (511755) USB_MIC_PCM: frames=23732 pts_same=0 pts_back=0 repeat_hint=0 callback_late=590 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (513299) BOARD_AUDIO: Mic=24485760 AEC=24483840 routed=0/23037652 raw_peak=7467 clean_peak=7116 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=1426 bypass_frames=14514 dsp_max_us=7910 reset_max_us=0 stack_free=22320
+I (516720) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=552
+I (516720) USB_DIAG: window_ms=5001 OUT packets=4077753 bytes=97866072 delta=960216 zero=0 err=0 last=24 submit_fail=0 FB packets=509748 err=160 submit_fail=0 value=00060000 len=4 APP bytes=77347608 delta=594936 nonzero=6516573
+I (516738) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=23020320 dropped=0 waits=361292 starves=9 missing=4320 IN packets=509748 bytes=48872766 delta=476350 zero=657 err=642 submit_fail=0
+I (516756) USB_MIC_PCM: frames=23980 pts_same=0 pts_back=0 repeat_hint=0 callback_late=624 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (521727) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=54
+I (521728) USB_DIAG: window_ms=5007 OUT packets=4117814 bytes=98827536 delta=961464 zero=0 err=0 last=24 submit_fail=0 FB packets=514756 err=160 submit_fail=0 value=00060000 len=4 APP bytes=77944344 delta=596736 nonzero=6662417
+I (521748) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=23260320 dropped=0 waits=364648 starves=9 missing=4320 IN packets=514756 bytes=49353444 delta=480678 zero=658 err=643 submit_fail=0
+I (521764) USB_MIC_PCM: frames=24230 pts_same=0 pts_back=0 repeat_hint=0 callback_late=664 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (523299) BOARD_AUDIO: Mic=24965760 AEC=24964608 routed=0/23518420 raw_peak=4628 clean_peak=4537 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=1739 bypass_frames=14514 dsp_max_us=7910 reset_max_us=0 stack_free=22320
+I (526732) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=90
+I (526732) USB_DIAG: window_ms=5004 OUT packets=4157850 bytes=99788400 delta=960864 zero=0 err=0 last=24 submit_fail=0 FB packets=519760 err=161 submit_fail=0 value=00060000 len=4 APP bytes=78553824 delta=609480 nonzero=6811676
+I (526750) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=23498400 dropped=0 waits=368079 starves=9 missing=4320 IN packets=519760 bytes=49829606 delta=476162 zero=702 err=685 submit_fail=0
+I (526778) USB_MIC_PCM: frames=24478 pts_same=0 pts_back=0 repeat_hint=0 callback_late=701 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (531737) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=2 queued=348
+I (531737) USB_DIAG: window_ms=5004 OUT packets=4197890 bytes=100749360 delta=960960 zero=0 err=0 last=24 submit_fail=0 FB packets=524765 err=161 submit_fail=0 value=00060000 len=4 APP bytes=79159152 delta=605328 nonzero=6960035
+I (531756) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=23737920 dropped=0 waits=371450 starves=9 missing=4320 IN packets=524765 bytes=50308544 delta=478938 zero=718 err=701 submit_fail=0
+I (531778) USB_MIC_PCM: frames=24728 pts_same=0 pts_back=0 repeat_hint=0 callback_late=748 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (533306) BOARD_AUDIO: Mic=25446000 AEC=25445376 routed=0/23999188 raw_peak=5624 clean_peak=5490 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=2052 bypass_frames=14514 dsp_max_us=7910 reset_max_us=0 stack_free=22320
+I (536741) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=618
+I (536741) USB_DIAG: window_ms=5004 OUT packets=4237925 bytes=101710200 delta=960840 zero=0 err=0 last=24 submit_fail=0 FB packets=529770 err=161 submit_fail=0 value=00060000 len=4 APP bytes=79752768 delta=593616 nonzero=7035181
+I (536760) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=23975040 dropped=0 waits=374823 starves=9 missing=4320 IN packets=529770 bytes=50782786 delta=474242 zero=783 err=763 submit_fail=0
+I (536777) USB_MIC_PCM: frames=24975 pts_same=0 pts_back=0 repeat_hint=0 callback_late=795 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (541742) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=540
+I (541742) USB_DIAG: window_ms=5000 OUT packets=4277932 bytes=102670368 delta=960168 zero=0 err=0 last=24 submit_fail=0 FB packets=534771 err=161 submit_fail=0 value=00060000 len=4 APP bytes=80325000 delta=572232 nonzero=7070408
+I (541760) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=24214560 dropped=0 waits=378198 starves=9 missing=4320 IN packets=534771 bytes=51261148 delta=478362 zero=801 err=781 submit_fail=0
+I (541778) USB_MIC_PCM: frames=25224 pts_same=0 pts_back=0 repeat_hint=0 callback_late=844 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (543309) BOARD_AUDIO: Mic=25926240 AEC=25924608 routed=0/24478420 raw_peak=5094 clean_peak=5005 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=2364 bypass_frames=14514 dsp_max_us=7910 reset_max_us=0 stack_free=22320
+I (546753) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=36
+I (546753) USB_DIAG: window_ms=5011 OUT packets=4318021 bytes=103632504 delta=962136 zero=0 err=0 last=24 submit_fail=0 FB packets=539782 err=161 submit_fail=0 value=00060000 len=4 APP bytes=80935128 delta=610128 nonzero=7127611
+I (546778) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=24453600 dropped=0 waits=381585 starves=9 missing=4320 IN packets=539782 bytes=51740484 delta=479336 zero=819 err=799 submit_fail=0
+I (546792) USB_MIC_PCM: frames=25473 pts_same=0 pts_back=0 repeat_hint=0 callback_late=885 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (551754) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=240
+I (551754) USB_DIAG: window_ms=5000 OUT packets=4358028 bytes=104592672 delta=960168 zero=0 err=0 last=24 submit_fail=0 FB packets=544783 err=161 submit_fail=0 value=00060000 len=4 APP bytes=81526512 delta=591384 nonzero=7189169
+I (551773) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=24693120 dropped=0 waits=384946 starves=9 missing=4320 IN packets=544783 bytes=52219040 delta=478556 zero=835 err=815 submit_fail=0
+I (551790) USB_MIC_PCM: frames=25723 pts_same=0 pts_back=0 repeat_hint=0 callback_late=928 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (553309) BOARD_AUDIO: Mic=26406480 AEC=26405376 routed=0/24959188 raw_peak=7394 clean_peak=7310 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=2677 bypass_frames=14514 dsp_max_us=7910 reset_max_us=0 stack_free=22320
+I (556763) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=270
+I (556763) USB_DIAG: window_ms=5008 OUT packets=4398101 bytes=105554424 delta=961752 zero=0 err=0 last=24 submit_fail=0 FB packets=549792 err=162 submit_fail=0 value=00060000 len=4 APP bytes=82129440 delta=602928 nonzero=7269700
+I (556781) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=24933120 dropped=0 waits=388354 starves=9 missing=4320 IN packets=549791 bytes=52698368 delta=479328 zero=850 err=830 submit_fail=0
+I (556799) USB_MIC_PCM: frames=25972 pts_same=0 pts_back=0 repeat_hint=0 callback_late=964 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (561771) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=60
+I (561771) USB_DIAG: window_ms=5008 OUT packets=4438168 bytes=106516032 delta=961608 zero=0 err=0 last=24 submit_fail=0 FB packets=554800 err=162 submit_fail=0 value=00060000 len=4 APP bytes=82719168 delta=589728 nonzero=7366389
+I (561790) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=25172160 dropped=0 waits=391782 starves=9 missing=4320 IN packets=554799 bytes=53177318 delta=478950 zero=869 err=849 submit_fail=0
+I (561808) USB_MIC_PCM: frames=26222 pts_same=0 pts_back=0 repeat_hint=0 callback_late=1004 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (563314) BOARD_AUDIO: Mic=26886480 AEC=26884608 routed=0/25438420 raw_peak=5170 clean_peak=4966 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=2989 bypass_frames=14514 dsp_max_us=7910 reset_max_us=0 stack_free=22320
+I (566780) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=408
+I (566780) USB_DIAG: window_ms=5008 OUT packets=4478238 bytes=107477712 delta=961680 zero=0 err=0 last=24 submit_fail=0 FB packets=559809 err=199 submit_fail=0 value=00060000 len=4 APP bytes=83320488 delta=601320 nonzero=7493957
+I (566798) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=25412160 dropped=0 waits=395167 starves=9 missing=4320 IN packets=559808 bytes=53653566 delta=476248 zero=917 err=897 submit_fail=0
+I (566817) USB_MIC_PCM: frames=26472 pts_same=0 pts_back=0 repeat_hint=0 callback_late=1045 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (571786) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=48
+I (571786) USB_DIAG: window_ms=5006 OUT packets=4518286 bytes=108438864 delta=961152 zero=0 err=0 last=24 submit_fail=0 FB packets=564815 err=199 submit_fail=0 value=00060000 len=4 APP bytes=83906328 delta=585840 nonzero=7637295
+I (571805) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=25651680 dropped=0 waits=398547 starves=9 missing=4320 IN packets=564814 bytes=54132322 delta=478756 zero=936 err=916 submit_fail=0
+I (571822) USB_MIC_PCM: frames=26721 pts_same=0 pts_back=0 repeat_hint=0 callback_late=1085 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (573314) BOARD_AUDIO: Mic=27366720 AEC=27365376 routed=0/25919188 raw_peak=5279 clean_peak=5035 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=3302 bypass_frames=14514 dsp_max_us=7910 reset_max_us=0 stack_free=22320
+I (576792) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=48
+I (576793) USB_DIAG: window_ms=5006 OUT packets=4558340 bytes=109400160 delta=961296 zero=0 err=0 last=24 submit_fail=0 FB packets=569822 err=200 submit_fail=0 value=00060000 len=4 APP bytes=84518616 delta=612288 nonzero=7782910
+I (576812) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=25890240 dropped=0 waits=401881 starves=9 missing=4320 IN packets=569821 bytes=54610022 delta=477700 zero=967 err=946 submit_fail=0
+I (576829) USB_MIC_PCM: frames=26970 pts_same=0 pts_back=0 repeat_hint=0 callback_late=1119 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (581793) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=48
+I (581793) USB_DIAG: window_ms=5000 OUT packets=4598347 bytes=110360328 delta=960168 zero=0 err=0 last=24 submit_fail=0 FB packets=574822 err=201 submit_fail=0 value=00060000 len=4 APP bytes=85124088 delta=605472 nonzero=7929659
+I (581816) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=26129760 dropped=0 waits=405223 starves=9 missing=4320 IN packets=574821 bytes=55088958 delta=478936 zero=978 err=957 submit_fail=0
+I (581829) USB_MIC_PCM: frames=27219 pts_same=0 pts_back=0 repeat_hint=0 callback_late=1147 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (583320) BOARD_AUDIO: Mic=27846720 AEC=27846144 routed=0/26399956 raw_peak=5784 clean_peak=5697 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=3615 bypass_frames=14514 dsp_max_us=7910 reset_max_us=0 stack_free=22320
+I (586802) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=678
+I (586802) USB_DIAG: window_ms=5008 OUT packets=4638419 bytes=111322056 delta=961728 zero=0 err=0 last=24 submit_fail=0 FB packets=579831 err=201 submit_fail=0 value=00060000 len=4 APP bytes=85702632 delta=578544 nonzero=8070478
+I (586821) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=26369760 dropped=0 waits=408577 starves=9 missing=4320 IN packets=579830 bytes=55568002 delta=479044 zero=997 err=975 submit_fail=0
+I (586841) USB_MIC_PCM: frames=27469 pts_same=0 pts_back=0 repeat_hint=0 callback_late=1188 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (591811) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=120
+I (591811) USB_DIAG: window_ms=5008 OUT packets=4678489 bytes=112283736 delta=961680 zero=0 err=0 last=24 submit_fail=0 FB packets=584840 err=201 submit_fail=0 value=00060000 len=4 APP bytes=86296080 delta=593448 nonzero=8215488
+I (591837) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=26609280 dropped=0 waits=411966 starves=9 missing=4320 IN packets=584839 bytes=56047332 delta=479330 zero=1013 err=991 submit_fail=0
+I (591849) USB_MIC_PCM: frames=27719 pts_same=0 pts_back=0 repeat_hint=0 callback_late=1230 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (593324) BOARD_AUDIO: Mic=28326960 AEC=28325376 routed=0/26879188 raw_peak=5060 clean_peak=4947 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=3927 bypass_frames=14514 dsp_max_us=7910 reset_max_us=0 stack_free=22320
+I (596817) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=474
+I (596817) USB_DIAG: window_ms=5006 OUT packets=4718538 bytes=113244912 delta=961176 zero=0 err=0 last=24 submit_fail=0 FB packets=589846 err=202 submit_fail=0 value=00060000 len=4 APP bytes=86881200 delta=585120 nonzero=8357878
+I (596836) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=26848320 dropped=0 waits=415333 starves=9 missing=4320 IN packets=589845 bytes=56525310 delta=477978 zero=1040 err=1018 submit_fail=0
+I (596854) USB_MIC_PCM: frames=27968 pts_same=0 pts_back=0 repeat_hint=0 callback_late=1276 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (601817) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=78
+I (601817) USB_DIAG: window_ms=5000 OUT packets=4758543 bytes=114205032 delta=960120 zero=0 err=0 last=24 submit_fail=0 FB packets=594847 err=202 submit_fail=0 value=00060000 len=4 APP bytes=87475728 delta=594528 nonzero=8504157
+I (601836) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=27085920 dropped=0 waits=418672 starves=9 missing=4320 IN packets=594846 bytes=57001852 delta=476542 zero=1077 err=1055 submit_fail=0
+I (601857) USB_MIC_PCM: frames=28215 pts_same=0 pts_back=0 repeat_hint=0 callback_late=1326 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (603324) BOARD_AUDIO: Mic=28806960 AEC=28806144 routed=0/27359956 raw_peak=5275 clean_peak=5130 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=4240 bypass_frames=14514 dsp_max_us=7910 reset_max_us=0 stack_free=22320
+I (606824) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=684
+I (606824) USB_DIAG: window_ms=5006 OUT packets=4798595 bytes=115166280 delta=961248 zero=0 err=0 last=24 submit_fail=0 FB packets=599853 err=202 submit_fail=0 value=00060000 len=4 APP bytes=88078488 delta=602760 nonzero=8650106
+I (606849) USB_MIC: profile=mic-paced-v6 active=1 queued=9600 written=27325440 dropped=0 waits=422016 starves=9 missing=4320 IN packets=599852 bytes=57479266 delta=477414 zero=1110 err=1087 submit_fail=0
+I (606860) USB_MIC_PCM: frames=28465 pts_same=0 pts_back=0 repeat_hint=0 callback_late=1371 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (611839) USB_DIAG: rev=0108 speed=HS mounted=1 alt=1/1 changes=4 mute=0 forward=1 age_ms=0 level=0 queued=78
+I (611839) USB_DIAG: window_ms=5015 OUT packets=4838715 bytes=116129160 delta=962880 zero=0 err=0 last=24 submit_fail=0 FB packets=604868 err=202 submit_fail=0 value=00060000 len=4 APP bytes=88656768 delta=578280 nonzero=8789554
+I (611857) USB_MIC: profile=mic-paced-v6 active=1 queued=9120 written=27564000 dropped=0 waits=425343 starves=9 missing=4320 IN packets=604867 bytes=57957828 delta=478562 zero=1140 err=1117 submit_fail=0
+I (611876) USB_MIC_PCM: frames=28713 pts_same=0 pts_back=0 repeat_hint=0 callback_late=1424 callback_max_us=48724 IN_gap_over_2ms=0 IN_gap_max_us=1474
+I (613329) BOARD_AUDIO: Mic=29287200 AEC=29285376 routed=0/27839188 raw_peak=14221 clean_peak=13997 route=1 ref_missing=0 dma_drops=0 mic_gaps=0 input_dropped=0 resets=0 dsp_frames=4552 bypass_frames=14514 dsp_max_us=7910 reset_max_us=0 stack_free=22320

@@ -7,8 +7,6 @@ export ESP_IDF_VERSION="6.2.0"
 # bootstrap initializes the submodules needed by this audio-only application.
 export IDF_SKIP_CHECK_SUBMODULES=1
 export IDF_COMPONENT_CACHE_PATH="$project_root/.tools/component-cache"
-# Pin registry versions when conditional dependencies trigger resolution.
-export IDF_COMPONENT_CONSTRAINT_FILES="$project_root/scripts/component-constraints.txt"
 python_bins=("$IDF_TOOLS_PATH"/python_env/idf6.2_py*_env/bin/python)
 compiler_bins=("$IDF_TOOLS_PATH"/tools/riscv32-esp-elf/esp-16.1.0_20260609/riscv32-esp-elf/bin)
 if [[ ! -x "${python_bins[0]}" || ! -d "${compiler_bins[0]}" ]]; then

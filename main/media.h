@@ -4,7 +4,7 @@
 #include "esp_err.h"
 #include "esp_webrtc.h"
 
-#define MEDIA_DEFAULT_SPEAKER_VOLUME 70U
+#define MEDIA_DEFAULT_SPEAKER_VOLUME 90U
 
 typedef enum {
     MEDIA_SOURCE_USB_SPEAKER,

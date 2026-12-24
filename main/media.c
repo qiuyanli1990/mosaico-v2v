@@ -32,6 +32,7 @@ static atomic_bool playback_ready;
 /* Room for 500 Opus packets (10 s at 20 ms) plus queue metadata per direction.
  * Buffer compressed data before decoding so a burst does not block the RTC task. */
 #define TTS_OPUS_FIFO_BYTES (768 * 1024)
+#define TTS_STARTUP_BUFFER_SAMPLES 4800 /* 100 ms at 48 kHz, absorb first-packet jitter */
 
 static atomic_uint render_generation[MEDIA_SOURCE_COUNT];
 static SemaphoreHandle_t render_locks[MEDIA_SOURCE_COUNT];
@@ -346,8 +347,12 @@ esp_err_t media_session_open(media_source_t source, esp_webrtc_media_provider_t 
         .allow_drop_data = false,
     };
     players[source] = av_render_open(&config);
-    uint32_t threshold = source == MEDIA_SOURCE_USB_SPEAKER ?
-                         4800 * sizeof(int16_t) : 960 * sizeof(int16_t);
+    /* Travel sends both directions to the DAC. Give its first sentence the
+     * same 100 ms playout cushion as the USB speaker path. Live meeting's
+     * reverse direction remains a low-latency USB microphone stream. */
+    bool local_speaker = source == MEDIA_SOURCE_USB_SPEAKER ||
+                         (source == MEDIA_SOURCE_ONBOARD_MIC && atomic_load(&portable_mode));
+    uint32_t threshold = (local_speaker ? TTS_STARTUP_BUFFER_SAMPLES : 960) * sizeof(int16_t);
     if (!players[source] || av_render_set_audio_threshold(players[source], threshold) != 0) {
         media_session_close(source);
         return ESP_FAIL;
