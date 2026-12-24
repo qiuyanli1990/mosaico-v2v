@@ -118,7 +118,7 @@ static void reset_state(void)
         inputs[i] = (pcm_ring_t){.samples = input_storage[i], .capacity = CAPTURE_SAMPLES};
         outputs[i] = (pcm_ring_t){.samples = output_storage[i], .capacity = PLAYBACK_SAMPLES};
     }
-    atomic_store(&requested_volume, 70);
+    atomic_store(&requested_volume, 90);
     atomic_store(&dma_event_drops, 0);
     last_speech_us = 0;
     assert(aec_processor_reset() == ESP_OK);

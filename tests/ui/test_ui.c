@@ -12,7 +12,7 @@ static session_mode_t mock_mode;
 static session_travel_turn_t mock_turn;
 static bool mock_requested, mock_time_ready, brightness_failure;
 static unsigned starts, stops, scans, connections_count, brightness_writes;
-static unsigned mock_volume = 70, last_brightness, source_index, target_index;
+static unsigned mock_volume = 90, last_brightness, source_index, target_index;
 static size_t mock_ap_count = 2;
 static uint32_t subtitle_generation;
 static void *page_pool;
