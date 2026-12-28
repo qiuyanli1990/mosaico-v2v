@@ -325,8 +325,10 @@ static void start_session(void)
         return;
     }
     if (cleanup_all_agents() != ESP_OK) {
-        session_request(false);
-        app_set_status(APP_IDLE, "Ready");
+        /* Keep the request pending: the session loop retries every 2.5 s, so
+         * Resume recovers on its own once the old agents finish stopping
+         * instead of dropping the user back to Idle. */
+        app_set_status(APP_CONNECTING, "Cleaning up previous session");
         return;
     }
 

@@ -183,8 +183,14 @@ esp_err_t v2v_leave(const char *agent_id)
             result = ESP_OK;
         } else if (status >= 200 && status < 300) {
             char state[32];
-            result = translation_parse_status(response.body, state, sizeof(state)) &&
-                     strcmp(state, "STOPPED") == 0 ? ESP_OK : ESP_ERR_INVALID_RESPONSE;
+            bool parsed = translation_parse_status(response.body, state, sizeof(state));
+            /* STOPPING is already terminal for our purposes: the agent is
+             * being torn down and a Resume right afterwards used to stall
+             * here with ESP_ERR_INVALID_RESPONSE until the next retry. */
+            result = parsed && (strcmp(state, "STOPPED") == 0 ||
+                                strcmp(state, "STOPPING") == 0 ||
+                                strcmp(state, "FAILED") == 0) ?
+                     ESP_OK : ESP_ERR_INVALID_RESPONSE;
         } else {
             result = ESP_FAIL;
         }

@@ -74,7 +74,7 @@ static lv_obj_t *home_clock, *home_date, *home_battery, *home_battery_note;
 static lv_obj_t *translation_title, *translation_status, *translation_action, *translation_action_text;
 static lv_obj_t *volume_slider, *volume_caption;
 static lv_obj_t *brightness_sliders[2], *brightness_captions[2];
-static unsigned brightness = 80, applied_brightness = 80;
+static unsigned brightness = 45, applied_brightness = 45;
 static lv_obj_t *wifi_status, *scan_button, *scan_caption, *ap_list;
 static lv_obj_t *selected_label, *password_status, *password_input;
 static network_ap_t displayed_aps[NETWORK_MAX_APS], selected_ap;
@@ -888,7 +888,6 @@ static void refresh_translation(const app_snapshot_t *state)
 {
     if (current_page != PAGE_TRANSLATE) return;
     bool portable = session_get_mode() == SESSION_MODE_PORTABLE;
-    bool media = session_get_mode() == SESSION_MODE_MEDIA;
     bool running = state->phase == APP_RUNNING;
     set_text(translation_status, state->phase == APP_IDLE ? "Ready for another little conversation." : state->message);
     set_text(translation_action_text, session_requested() ? "Pause" : session_busy() ? "Stopping" : "Resume");
@@ -905,12 +904,16 @@ static void refresh_translation(const app_snapshot_t *state)
         }
         const char *caption = portable ? (selected ? "LISTENING" : "TAP TO SPEAK") :
                               !running ? "CONNECTING" : !usb.mounted ? "CONNECT DEVICE" :
-                              !i && usb.host_muted ? (media ? "MEDIA MUTED" : "MEETING MUTED") :
                               i ? "YOU TO MEDIA" : "MEDIA TO YOU";
         if (!session_requested()) caption = "PAUSED";
         set_text(directions[i].state, caption);
         unsigned level = !running ? 0 : portable ? (selected ? media_get_portable_input_level() : 0) :
                          i ? media_get_portable_input_level() : usb.level;
+        /* Live meeting: the green card meters the host speaker capture (the
+         * USB OUT stream); the pink card meters the onboard microphone. */
+        if (!portable && session_get_mode() == SESSION_MODE_LIVE_MEETING) {
+            level = running ? (i ? media_get_portable_input_level() : usb.level) : 0;
+        }
         lv_bar_set_value(directions[i].meter, level, LV_ANIM_OFF);
     }
 }

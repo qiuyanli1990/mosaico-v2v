@@ -137,7 +137,10 @@ static esp_err_t receive_audio(uint8_t *data, size_t length, void *ctx)
             }
         }
         lock_input();
-        if (speaker_input_enabled && !state.host_muted) {
+        /* Host mute is a playback hint for the speaker endpoint; this stream
+         * is the translation input, so keep capturing while audio arrives.
+         * macOS reports mute=1 even while it sends real PCM. */
+        if (speaker_input_enabled) {
             pcm_ring_write(&input, mono, count);
         }
         unlock_input();
@@ -156,12 +159,19 @@ static esp_err_t receive_audio(uint8_t *data, size_t length, void *ctx)
 static void host_mute(uint32_t mute, void *ctx)
 {
     (void)ctx;
+    bool muted = mute != 0;
+    bool changed;
     lock_input();
-    state.host_muted = mute != 0;
-    if (mute) {
+    changed = state.host_muted != muted;
+    if (changed) {
+        state.host_muted = muted;
         pcm_ring_reset(&input);
     }
     unlock_input();
+    if (changed) {
+        ESP_LOGI("USB_AUDIO", "Host mute %s; translation input keeps streaming",
+                 muted ? "on" : "off");
+    }
 }
 
 static void host_volume(uint32_t volume, void *ctx)
@@ -269,8 +279,10 @@ bool usb_audio_is_mounted(void)
 
 void usb_audio_set_forwarding(bool speaker_input, bool mic_output_enabled)
 {
+    bool forwarding_changed;
     lock_input();
-    if (speaker_input_enabled != speaker_input) {
+    forwarding_changed = speaker_input_enabled != speaker_input;
+    if (forwarding_changed) {
         pcm_ring_reset(&input);
         speaker_input_enabled = speaker_input;
     }
@@ -279,6 +291,10 @@ void usb_audio_set_forwarding(bool speaker_input, bool mic_output_enabled)
         reset_microphone();
     }
     unlock_input();
+    if (forwarding_changed) {
+        ESP_LOGI("USB_AUDIO", "Speaker capture forwarding %s",
+                 speaker_input ? "on" : "off");
+    }
 }
 
 void usb_audio_clear(void)
@@ -358,7 +374,7 @@ void usb_audio_get_stats(usb_audio_stats_t *stats)
     stats->streaming = state.mounted && last_packet_us && now - last_packet_us < 500000;
     stats->dropped_samples = input.dropped;
     stats->buffered_samples = input.count;
-    if (!stats->streaming || stats->host_muted) {
+    if (!stats->streaming) {
         stats->level = 0;
     }
     unlock_input();

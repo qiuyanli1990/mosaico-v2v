@@ -10,8 +10,8 @@ idf_component_register(
     REQUIRES esp-mosaico-bsp esp_webrtc esp_peer av_render media_lib_utils
              esp_capture esp_audio_codec esp_codec_dev usb_device_uac
              esp_event esp_wifi esp_netif esp_http_client esp_timer esp_app_format
-             nvs_flash espressif__cjson espressif__esp-sr mbedtls lwip console
-             espressif__tinyusb)
+             nvs_flash espressif__cjson espressif__esp-sr espressif__esp_audio_effects
+             mbedtls lwip console espressif__tinyusb)
 
 # Retain the panic frame before UART printing; USB CDC cannot run in panic.
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_panic_handler")

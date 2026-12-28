@@ -3,10 +3,17 @@
 #include <stdint.h>
 #include "esp_err.h"
 
-/* Single worker API. Mic and Ref are simultaneous 48 kHz mono S16 PCM.
- * Process exactly frame_samples(); callers retain partial frames themselves. */
+/*
+ * ES8311 capture is interleaved [microphone, DAC reference] at 48 kHz.
+ * Both channels share one stereo resampler before ESP-SR AEC runs at 16 kHz;
+ * the clean mono signal is converted back to 48 kHz for the capture path.
+ */
+#define AEC_CAPTURE_FRAMES_48K 480U
+#define AEC_CAPTURE_CHANNELS 2U
+
 esp_err_t aec_processor_init(void);
 esp_err_t aec_processor_reset(void);
-size_t aec_processor_frame_samples(void);
-esp_err_t aec_processor_process_48k(const int16_t *mic, const int16_t *ref,
-                                    int16_t *out, size_t count);
+esp_err_t aec_processor_feed_capture_48k(const int16_t *interleaved, size_t frames);
+/* Returns available processed 48 kHz mono samples; the caller feeds more I2S
+ * data when short. Never inserts silence: the I2S reader supplies real PCM. */
+size_t aec_processor_read_microphone_48k(int16_t *samples, size_t count);
